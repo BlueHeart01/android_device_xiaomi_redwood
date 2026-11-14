@@ -57,3 +57,5 @@ binder_call(hal_power_default, stats_service_server);
 # Allow hal_power to access IThermal AIDL
 allow hal_power_default hal_thermal_service:service_manager find;
 hal_client_domain(hal_power_default, hal_thermal)
+
+allow hal_power_default self:capability sys_nice;
