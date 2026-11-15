@@ -48,6 +48,14 @@ on early-boot
     write /sys/kernel/boot_slpi/boot 1
     write /sys/devices/virtual/cvp/cvp/boot 1
 
+on boot
+    write /sys/block/sda/queue/scheduler mq-deadline
+    write /sys/block/sdb/queue/scheduler mq-deadline
+    write /sys/block/sdc/queue/scheduler mq-deadline
+    write /sys/block/sdd/queue/scheduler mq-deadline
+    write /sys/block/sde/queue/scheduler mq-deadline
+    write /sys/block/sdf/queue/scheduler mq-deadline
+
 service kernel-post-boot /vendor/bin/sh /vendor/bin/init.kernel.post_boot-yupik.sh
     class core
     user root
