@@ -136,7 +136,8 @@ for policy in /sys/devices/system/cpu/cpufreq/policy*; do
 	echo "schedutil" > $policy/scaling_governor
 done
 
-echo 691200 > /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq
+# Let the little cores idle at their lowest clock
+echo 300000 > /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq
 echo 691200 > /sys/devices/system/cpu/cpufreq/policy4/scaling_min_freq
 echo 806400 > /sys/devices/system/cpu/cpufreq/policy7/scaling_min_freq
 
