@@ -28,9 +28,14 @@ on property:vendor.post_boot.parsed=1
     write /dev/cpuset/foreground_window/cpus 0-6
 
     # Configure uclamp
+    # background and system-background only run on the little cores, whose
+    # full capacity is about 397 of 1024, so a cap of 50 never limited them.
+    # 20 keeps background work at or under about 1.2 GHz and 25 keeps
+    # system-background at or under about 1.5 GHz. A foreground or top-app
+    # task on the same core lifts the cap.
     write /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 1
-    write /dev/cpuctl/background/cpu.uclamp.max 50
-    write /dev/cpuctl/system-background/cpu.uclamp.max 50
+    write /dev/cpuctl/background/cpu.uclamp.max 20
+    write /dev/cpuctl/system-background/cpu.uclamp.max 25
     write /dev/cpuctl/dex2oat/cpu.uclamp.max 60
 
     # Setup cpu.shares to throttle background groups
