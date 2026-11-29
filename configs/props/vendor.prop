@@ -227,6 +227,14 @@ ro.vendor.se.type=eSE,HCE,UICC
 # Perf
 ro.vendor.extension_library=libqti-perfd-client.so
 ro.vendor.perf.scroll_opt=true
+# There is no display idle_state node, so the power HAL held the touch boost
+# for a flat 1.4 s after every input event, a single tap included. Input
+# sends a new INTERACTION boost at most every 100 ms while a finger moves,
+# so 300 ms keeps a drag or scroll boosted the whole time and lets go 300 ms
+# after the finger stops; a tap gets 300 ms.
+vendor.powerhal.disp.idle_support=false
+vendor.powerhal.interaction.min=300
+vendor.powerhal.interaction.offset=0
 
 # Radio
 keyguard.no_require_sim=true
