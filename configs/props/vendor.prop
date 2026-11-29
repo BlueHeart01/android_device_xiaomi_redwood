@@ -302,7 +302,7 @@ vendor.sys.video.disable.ubwc=1
 
 # ZRAM
 mmd.zram.enabled=true
-mmd.zram.size=75%
+mmd.zram.size=100%
 mmd.zram.comp_algorithm=lz4
 mmd.zram.device_priority=32758
 mmd.zram.recompression.enabled=true
