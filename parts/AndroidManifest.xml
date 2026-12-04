@@ -142,6 +142,10 @@
             android:exported="true" />
 
         <service
+            android:name=".thermal.ThermalService"
+            android:permission="ThermalService">
+        </service>
+
         <activity
             android:name=".dirac.DiracActivity"
             android:label="@string/dirac_title"
