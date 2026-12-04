@@ -130,4 +130,5 @@
     <string name="music_headset_scenario_video">Video</string>
     <string name="music_headset_scenario_vocal">Voice</string>
 
+    <string name="device_settings_app_name">Xiaomi Parts</string>
 </resources>
