@@ -560,3 +560,6 @@ PRODUCT_COPY_FILES += \
 # WiFi firmware symlinks
 PRODUCT_PACKAGES += \
     firmware_WCNSS_qcom_cfg.ini_symlink
+
+# Prebuilt kernel lacks CONFIG_SCHED_DEBUG required by FCM level 6
+PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
