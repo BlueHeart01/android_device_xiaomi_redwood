@@ -16,30 +16,30 @@ public class DiracTileService extends TileService {
         }
 
         Tile tile = getQsTile();
-        if (mDiracUtils == null) {
-            tile.setState(Tile.STATE_UNAVAILABLE);
-        } else if (mDiracUtils.isDiracEnabled()) {
-            tile.setState(Tile.STATE_ACTIVE);
-        } else {
-            tile.setState(Tile.STATE_INACTIVE);
+        if (tile != null) {
+            if (mDiracUtils == null) {
+                tile.setState(Tile.STATE_UNAVAILABLE);
+            } else if (mDiracUtils.isDiracEnabled()) {
+                tile.setState(Tile.STATE_ACTIVE);
+            } else {
+                tile.setState(Tile.STATE_INACTIVE);
+            }
+            tile.updateTile();
         }
-
-        tile.updateTile();
         super.onStartListening();
     }
 
     @Override
     public void onClick() {
-        if (mDiracUtils == null) return;
+        final DiracUtils utils = mDiracUtils;
         Tile tile = getQsTile();
-        if (mDiracUtils.isDiracEnabled()) {
-            mDiracUtils.setEnabled(false);
-            tile.setState(Tile.STATE_INACTIVE);
-        } else {
-            mDiracUtils.setEnabled(true);
-            tile.setState(Tile.STATE_ACTIVE);
+        if (utils != null && tile != null) {
+            final boolean enable = tile.getState() != Tile.STATE_ACTIVE;
+            tile.setState(enable ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
+            tile.updateTile();
+            // Audio calls off the main thread so the shade never freezes
+            utils.runAsync(() -> utils.setEnabled(enable));
         }
-        tile.updateTile();
         super.onClick();
     }
 }
