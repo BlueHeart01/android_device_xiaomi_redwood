@@ -17,19 +17,22 @@
 package org.lineageos.settings.dirac;
 
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
-import android.media.audiofx.LoudnessEnhancer;
-import android.util.Log;
-import androidx.preference.PreferenceManager;
-import android.os.Handler;
-import android.os.UserHandle;
-import android.os.SystemClock;
-import android.view.KeyEvent;
 import android.media.AudioManager;
+import android.media.audiofx.LoudnessEnhancer;
 import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.os.UserHandle;
+import android.util.Log;
+import android.view.KeyEvent;
+
+import androidx.preference.PreferenceManager;
+
 import java.util.List;
 
 public class DiracUtils {
@@ -45,17 +48,32 @@ public class DiracUtils {
     // 3.5 dB expressed in millibels
     private static final int LOUDNESS_GAIN_MB = 350;
 
-    private LoudnessEnhancer mLoudness;
     private static DiracUtils mInstance;
+
+    private final Context mContext;
+    private final MediaSessionManager mMediaSessionManager;
+    private final Handler mHandler = new Handler(Looper.getMainLooper());
+    // All audio binder calls run here so the settings UI never blocks.
+    private final HandlerThread mWorkerThread;
+    private final Handler mWorker;
+
     private DiracSound mDiracSound;
-    private MediaSessionManager mMediaSessionManager;
-    private Handler mHandler = new Handler();
-    private Context mContext;
+    private LoudnessEnhancer mLoudness;
+
+    private interface EffectOp {
+        void run(DiracSound fx) throws Exception;
+    }
 
     public DiracUtils(Context context) {
-        mContext = context;
-        mMediaSessionManager = (MediaSessionManager) context.getSystemService(Context.MEDIA_SESSION_SERVICE);
+        Context app = context.getApplicationContext();
+        mContext = app != null ? app : context;
+        mMediaSessionManager = (MediaSessionManager)
+                mContext.getSystemService(Context.MEDIA_SESSION_SERVICE);
+        // Throws if the effect is not present; callers handle that.
         mDiracSound = new DiracSound(0, 0);
+        mWorkerThread = new HandlerThread("DiracWorker");
+        mWorkerThread.start();
+        mWorker = new Handler(mWorkerThread.getLooper());
     }
 
     public static synchronized DiracUtils getInstance(Context context) {
@@ -64,6 +82,60 @@ public class DiracUtils {
         }
 
         return mInstance;
+    }
+
+    private SharedPreferences prefs() {
+        return PreferenceManager.getDefaultSharedPreferences(mContext);
+    }
+
+    /** Runs a task on the worker thread; exceptions are logged, never fatal. */
+    public void runAsync(final Runnable task) {
+        mWorker.post(() -> {
+            try {
+                task.run();
+            } catch (Exception e) {
+                Log.w(TAG, "Dirac task failed", e);
+            }
+        });
+    }
+
+    // Returns a usable effect, recreating it if control was lost
+    // (another client took it, or audioserver restarted).
+    private synchronized DiracSound effect() {
+        if (mDiracSound != null) {
+            boolean ok;
+            try {
+                ok = mDiracSound.hasControl();
+            } catch (Exception e) {
+                ok = false;
+            }
+            if (!ok) {
+                releaseEffect();
+            }
+        }
+        if (mDiracSound == null) {
+            mDiracSound = new DiracSound(0, 0);
+        }
+        return mDiracSound;
+    }
+
+    private synchronized void releaseEffect() {
+        if (mDiracSound != null) {
+            try {
+                mDiracSound.release();
+            } catch (Exception ignored) {
+            }
+            mDiracSound = null;
+        }
+    }
+
+    private synchronized void guarded(EffectOp op) {
+        try {
+            op.run(effect());
+        } catch (Exception e) {
+            Log.w(TAG, "Dirac effect call failed, will recreate effect", e);
+            releaseEffect();
+        }
     }
 
     private void triggerPlayPause(MediaController controller) {
@@ -111,42 +183,111 @@ public class DiracUtils {
     private void refreshPlaybackIfNecessary() {
         if (mMediaSessionManager == null) return;
 
-        final List<MediaController> sessions
-                = mMediaSessionManager.getActiveSessionsForUser(
-                null, UserHandle.ALL);
-        for (MediaController aController : sessions) {
-            if (PlaybackState.STATE_PLAYING ==
-                    getMediaControllerPlaybackState(aController)) {
-                triggerPlayPause(aController);
-                break;
+        try {
+            final List<MediaController> sessions
+                    = mMediaSessionManager.getActiveSessionsForUser(
+                    null, UserHandle.ALL);
+            for (MediaController aController : sessions) {
+                if (PlaybackState.STATE_PLAYING ==
+                        getMediaControllerPlaybackState(aController)) {
+                    triggerPlayPause(aController);
+                    break;
+                }
             }
+        } catch (Exception e) {
+            Log.w(TAG, "Could not refresh playback", e);
         }
     }
 
-    // Re-apply saved settings (the effects start at defaults after boot)
-    public void restoreSettings() {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mContext);
-        setLoudness(prefs.getBoolean(PREF_LOUDNESS, true));
-        boolean enable = prefs.getBoolean(PREF_ENABLE, false);
-        try {
-            mDiracSound.setEnabled(enable);
-            mDiracSound.setMusic(enable ? 1 : 0);
-            if (!enable) return;
-            mDiracSound.setHeadsetType(
-                    Integer.parseInt(prefs.getString(PREF_HEADSET, "0")));
-            setLevel(prefs.getString(PREF_PRESET, DEFAULT_PRESET));
-            mDiracSound.setScenario(
-                    Integer.parseInt(prefs.getString(PREF_SCENE, "4")));
-            if (prefs.getBoolean(PREF_HIFI, false)) {
-                setHifiMode(1);
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "Failed to restore Dirac settings", e);
+    private void applyLevels(DiracSound fx, String preset) {
+        String[] level = preset.split("\\s*,\\s*");
+        for (int band = 0; band < level.length; band++) {
+            fx.setLevel(band, Float.valueOf(level[band]));
         }
+    }
+
+    private void applyHifi(DiracSound fx, int mode) {
+        AudioManager audioManager = mContext.getSystemService(AudioManager.class);
+        audioManager.setParameters("hifi_mode=" + (mode == 1));
+        fx.setHifiMode(mode);
+    }
+
+    // Push every saved setting into the effect (it starts at defaults).
+    private void applySavedSettings(DiracSound fx) {
+        SharedPreferences p = prefs();
+        fx.setHeadsetType(Integer.parseInt(p.getString(PREF_HEADSET, "0")));
+        applyLevels(fx, p.getString(PREF_PRESET, DEFAULT_PRESET));
+        fx.setScenario(Integer.parseInt(p.getString(PREF_SCENE, "4")));
+        if (p.getBoolean(PREF_HIFI, false)) {
+            applyHifi(fx, 1);
+        }
+    }
+
+    /** Re-applies saved loudness and Dirac state after boot (async). */
+    public void restoreSettings() {
+        runAsync(() -> {
+            setLoudness(prefs().getBoolean(PREF_LOUDNESS, true));
+            if (prefs().getBoolean(PREF_ENABLE, false)) {
+                applyState(true);
+            }
+        });
+    }
+
+    private synchronized boolean applyState(boolean enable) {
+        try {
+            DiracSound fx = effect();
+            fx.setEnabled(enable);
+            fx.setMusic(enable ? 1 : 0);
+            if (enable) {
+                applySavedSettings(fx);
+            }
+            return true;
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to apply Dirac state", e);
+            releaseEffect();
+            return false;
+        }
+    }
+
+    /** Call from a worker thread (see runAsync). Returns false on failure. */
+    public boolean setEnabled(boolean enable) {
+        boolean ok = applyState(enable);
+        if (ok) {
+            prefs().edit().putBoolean(PREF_ENABLE, enable).apply();
+            if (enable) {
+                refreshPlaybackIfNecessary();
+            }
+        }
+        return ok;
+    }
+
+    // The saved switch is the source of truth, not an effect read-back.
+    public boolean isDiracEnabled() {
+        return prefs().getBoolean(PREF_ENABLE, false);
+    }
+
+    public void setLevel(String preset) {
+        guarded(fx -> applyLevels(fx, preset));
+    }
+
+    public void setHeadsetType(int paramInt) {
+        guarded(fx -> fx.setHeadsetType(paramInt));
+    }
+
+    public boolean getHifiMode() {
+        return prefs().getBoolean(PREF_HIFI, false);
+    }
+
+    public void setHifiMode(int paramInt) {
+        guarded(fx -> applyHifi(fx, paramInt));
+    }
+
+    public void setScenario(int sceneInt) {
+        guarded(fx -> fx.setScenario(sceneInt));
     }
 
     // Global +3.5 dB loudness (AOSP LoudnessEnhancer has a built-in limiter)
-    public void setLoudness(boolean enable) {
+    public synchronized void setLoudness(boolean enable) {
         try {
             if (mLoudness == null) {
                 mLoudness = new LoudnessEnhancer(0);
@@ -155,47 +296,11 @@ public class DiracUtils {
             mLoudness.setEnabled(enable);
         } catch (Exception e) {
             Log.w(TAG, "Loudness enhancer unavailable", e);
+            try {
+                if (mLoudness != null) mLoudness.release();
+            } catch (Exception ignored) {
+            }
+            mLoudness = null;
         }
-    }
-
-    public void setEnabled(boolean enable) {
-        PreferenceManager.getDefaultSharedPreferences(mContext)
-                .edit().putBoolean(PREF_ENABLE, enable).apply();
-        mDiracSound.setEnabled(enable);
-        mDiracSound.setMusic(enable ? 1 : 0);
-        if (enable) {
-            refreshPlaybackIfNecessary();
-        }
-    }
-
-    public boolean isDiracEnabled() {
-        return mDiracSound != null && mDiracSound.getMusic() == 1;
-    }
-
-    public void setLevel(String preset) {
-        String[] level = preset.split("\\s*,\\s*");
-
-        for (int band = 0; band <= level.length - 1; band++) {
-            mDiracSound.setLevel(band, Float.valueOf(level[band]));
-        }
-    }
-
-    public void setHeadsetType(int paramInt) {
-        mDiracSound.setHeadsetType(paramInt);
-    }
-
-    public boolean getHifiMode() {
-        AudioManager audioManager = mContext.getSystemService(AudioManager.class);
-        return audioManager.getParameters("hifi_mode").contains("true");
-    }
-
-    public void setHifiMode(int paramInt) {
-        AudioManager audioManager = mContext.getSystemService(AudioManager.class);
-        audioManager.setParameters("hifi_mode=" + (paramInt == 1 ? true : false));
-        mDiracSound.setHifiMode(paramInt);
-    }
-
-    public void setScenario(int sceneInt) {
-        mDiracSound.setScenario(sceneInt);
     }
 }
