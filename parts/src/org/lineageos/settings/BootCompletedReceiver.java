@@ -66,5 +66,10 @@ public class BootCompletedReceiver extends BroadcastReceiver {
         // Data is now accessible (user has just unlocked).
         RefreshUtils.initialize(context);
         ThermalUtils.startService(context);
+        try {
+            DiracUtils.getInstance(context).restoreSettings();
+        } catch (Exception e) {
+            Log.d(TAG, "Dirac is not present in system");
+        }
     }        
 }

@@ -9,10 +9,16 @@ public class DiracTileService extends TileService {
 
     @Override
     public void onStartListening() {
-        mDiracUtils = DiracUtils.getInstance(getApplicationContext());
+        try {
+            mDiracUtils = DiracUtils.getInstance(getApplicationContext());
+        } catch (Exception e) {
+            mDiracUtils = null;
+        }
 
         Tile tile = getQsTile();
-        if (mDiracUtils.isDiracEnabled()) {
+        if (mDiracUtils == null) {
+            tile.setState(Tile.STATE_UNAVAILABLE);
+        } else if (mDiracUtils.isDiracEnabled()) {
             tile.setState(Tile.STATE_ACTIVE);
         } else {
             tile.setState(Tile.STATE_INACTIVE);
@@ -24,6 +30,7 @@ public class DiracTileService extends TileService {
 
     @Override
     public void onClick() {
+        if (mDiracUtils == null) return;
         Tile tile = getQsTile();
         if (mDiracUtils.isDiracEnabled()) {
             mDiracUtils.setEnabled(false);
