@@ -18,6 +18,10 @@ package org.lineageos.settings.dirac;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.media.audiofx.LoudnessEnhancer;
+import android.util.Log;
+import androidx.preference.PreferenceManager;
 import android.os.Handler;
 import android.os.UserHandle;
 import android.os.SystemClock;
@@ -30,6 +34,18 @@ import java.util.List;
 
 public class DiracUtils {
 
+    private static final String TAG = "DiracUtils";
+    private static final String PREF_ENABLE = "dirac_enable";
+    private static final String PREF_HEADSET = "dirac_headset_pref";
+    private static final String PREF_HIFI = "dirac_hifi_pref";
+    private static final String PREF_PRESET = "dirac_preset_pref";
+    private static final String PREF_SCENE = "scenario_selection";
+    private static final String PREF_LOUDNESS = "dirac_loudness_pref";
+    private static final String DEFAULT_PRESET = "0,2,-1,0,2,1,1";
+    // 3.5 dB expressed in millibels
+    private static final int LOUDNESS_GAIN_MB = 350;
+
+    private LoudnessEnhancer mLoudness;
     private static DiracUtils mInstance;
     private DiracSound mDiracSound;
     private MediaSessionManager mMediaSessionManager;
@@ -107,7 +123,44 @@ public class DiracUtils {
         }
     }
 
+    // Re-apply saved settings (the effects start at defaults after boot)
+    public void restoreSettings() {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mContext);
+        setLoudness(prefs.getBoolean(PREF_LOUDNESS, true));
+        boolean enable = prefs.getBoolean(PREF_ENABLE, false);
+        try {
+            mDiracSound.setEnabled(enable);
+            mDiracSound.setMusic(enable ? 1 : 0);
+            if (!enable) return;
+            mDiracSound.setHeadsetType(
+                    Integer.parseInt(prefs.getString(PREF_HEADSET, "0")));
+            setLevel(prefs.getString(PREF_PRESET, DEFAULT_PRESET));
+            mDiracSound.setScenario(
+                    Integer.parseInt(prefs.getString(PREF_SCENE, "4")));
+            if (prefs.getBoolean(PREF_HIFI, false)) {
+                setHifiMode(1);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to restore Dirac settings", e);
+        }
+    }
+
+    // Global +3.5 dB loudness (AOSP LoudnessEnhancer has a built-in limiter)
+    public void setLoudness(boolean enable) {
+        try {
+            if (mLoudness == null) {
+                mLoudness = new LoudnessEnhancer(0);
+            }
+            mLoudness.setTargetGain(enable ? LOUDNESS_GAIN_MB : 0);
+            mLoudness.setEnabled(enable);
+        } catch (Exception e) {
+            Log.w(TAG, "Loudness enhancer unavailable", e);
+        }
+    }
+
     public void setEnabled(boolean enable) {
+        PreferenceManager.getDefaultSharedPreferences(mContext)
+                .edit().putBoolean(PREF_ENABLE, enable).apply();
         mDiracSound.setEnabled(enable);
         mDiracSound.setMusic(enable ? 1 : 0);
         if (enable) {

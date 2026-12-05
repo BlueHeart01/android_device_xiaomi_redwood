@@ -138,7 +138,6 @@ vendor/etc/audio/sku_holi/sound_trigger_mixer_paths_usbc.xml
 vendor/etc/audio/sku_holi/sound_trigger_platform_info.xml
 
 # Audio FX modules
-vendor/lib/soundfx/libasphere.so
 vendor/lib/soundfx/libshoebox.so
 vendor/lib/soundfx/libmisoundfx.so
 vendor/lib64/soundfx/libmisoundfx.so

@@ -71,6 +71,8 @@
     <string name="dirac_preset_title">Choose a preset</string>
     <string name="dirac_hifi_enable_title">Enable Hi-fi</string>
     <string name="dirac_hifi_title">Hi-Fi</string>
+    <string name="dirac_loudness_title">Loudness boost (+3.5 dB)</string>
+    <string name="dirac_loudness_summary">Louder output with limiter protection against clipping</string>
     <string name="dirac_hifi_summary">Decrease noise and Distortion and increase audio quality</string>
 
     <!-- Dirac settings: Headset types -->
@@ -105,6 +107,9 @@
 
     <!-- Dirac settings: Equalizer presets -->
     <string name="dirac_preset_default">Default</string>
+    <string name="dirac_preset_music">Music</string>
+    <string name="dirac_preset_movie">Movie</string>
+    <string name="dirac_preset_speaker">Speaker</string>
     <string name="dirac_preset_rock">Rock</string>
     <string name="dirac_preset_jazz">Jazz</string>
     <string name="dirac_preset_pop">Pop</string>

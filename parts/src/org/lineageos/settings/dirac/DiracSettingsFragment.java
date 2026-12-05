@@ -39,12 +39,16 @@ public class DiracSettingsFragment extends PreferenceFragment implements
     private static final String PREF_HIFI = "dirac_hifi_pref";
     private static final String PREF_PRESET = "dirac_preset_pref";
     private static final String PREF_SCENE = "scenario_selection";
+    private static final String PREF_LOUDNESS = "dirac_loudness_pref";
+    // Scene linked to each preset: Music, Movie, Speaker, Balanced
+    private static final int[] PRESET_SCENES = {1, 2, 4, 4};
 
     private MainSwitchPreference mSwitchBar;
 
     private ListPreference mHeadsetType;
     private ListPreference mPreset;
     private SwitchPreference mHifi;
+    private SwitchPreference mLoudness;
     private ListPreference mScenes;
     private DiracUtils mDiracUtils;
 
@@ -72,6 +76,9 @@ public class DiracSettingsFragment extends PreferenceFragment implements
         mHifi = (SwitchPreference) findPreference(PREF_HIFI);
         mHifi.setOnPreferenceChangeListener(this);
 
+        mLoudness = (SwitchPreference) findPreference(PREF_LOUDNESS);
+        mLoudness.setOnPreferenceChangeListener(this);
+
         boolean hifiEnable = mDiracUtils != null ? mDiracUtils.getHifiMode() : false;
         mHeadsetType.setEnabled(!hifiEnable && enhancerEnabled);
         mPreset.setEnabled(!hifiEnable && enhancerEnabled);
@@ -96,11 +103,20 @@ public class DiracSettingsFragment extends PreferenceFragment implements
                     mPreset.setEnabled(!(Boolean) newValue);
                 }
                 return true;
-            case PREF_PRESET:
+            case PREF_PRESET: {
                 mDiracUtils.setLevel((String) newValue);
+                int idx = mPreset.findIndexOfValue((String) newValue);
+                if (idx >= 0 && idx < PRESET_SCENES.length) {
+                    mDiracUtils.setScenario(PRESET_SCENES[idx]);
+                    mScenes.setValue(String.valueOf(PRESET_SCENES[idx]));
+                }
                 return true;
+            }
             case PREF_SCENE:
                 mDiracUtils.setScenario(Integer.parseInt(newValue.toString()));
+                return true;
+            case PREF_LOUDNESS:
+                mDiracUtils.setLoudness((Boolean) newValue);
                 return true;
             default:
                 return false;
