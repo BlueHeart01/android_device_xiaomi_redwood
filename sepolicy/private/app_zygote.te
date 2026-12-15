@@ -1,0 +1,6 @@
+# Apps that preload code in their app zygote (Instagram, for one) look up
+# properties it may not read; the lookup just fails. Keep the denials out of
+# the log without granting the reads.
+dontaudit app_zygote custom_version_prop:file read;
+dontaudit app_zygote misctrl_prop:file read;
+dontaudit app_zygote userdebug_or_eng_prop:file read;
