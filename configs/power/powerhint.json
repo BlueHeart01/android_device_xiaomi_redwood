@@ -17,8 +17,7 @@
         "1804800",
         "1651200",
         "1324800",
-        "691200",
-        "300000"
+        "691200"
       ],
       "ResetOnInit": true
     },
@@ -69,10 +68,10 @@
       "Name": "UclampTAMin",
       "Path": "/dev/cpuctl/top-app/cpu.uclamp.min",
       "Values": [
-        "10",
+        "30",
         "0"
       ],
-      "DefaultIndex": 1,
+      "DefaultIndex": 0,
       "ResetOnInit": true
     },
     {
@@ -84,7 +83,7 @@
       ],
       "Comments": [
         "0 => 550000000",
-        "2 => 315000000"
+        "2 => 320000000"
       ],
       "DefaultIndex": 0,
       "ResetOnInit": true
@@ -95,12 +94,30 @@
       "Values": [
         "0",
         "1",
-        "2"
+        "3"
       ],
       "Comments": [
         "0 => 550000000",
         "1 => 450000000",
-        "2 => 315000000"
+        "3 => 180000000"
+      ],
+      "ResetOnInit": true
+    },
+    {
+      "Name": "GPUForceRailOn",
+      "Path": "/sys/class/kgsl/kgsl-3d0/force_rail_on",
+      "Values": [
+        "1",
+        "0"
+      ],
+      "ResetOnInit": true
+    },
+    {
+      "Name": "GPUForceClkOn",
+      "Path": "/sys/class/kgsl/kgsl-3d0/force_clk_on",
+      "Values": [
+        "1",
+        "0"
       ],
       "ResetOnInit": true
     },
@@ -114,22 +131,49 @@
       "ResetOnInit": true
     },
     {
-      "Name": "CPUBWMinFreq",
-      "Path": "/sys/devices/system/cpu/bus_dcvs/LLCC/boost_freq",
+      "Name": "CPUBWHystTriggerCount",
+      "Path": "/sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/bw_hwmon/hyst_trigger_count",
       "Values": [
-        "806000",
-        "600000",
-        "150000"
+        "0",
+        "3"
+      ],
+      "ResetOnInit": true
+    },
+    {
+      "Name": "CPUBWHistMemory",
+      "Path": "/sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/bw_hwmon/hist_memory",
+      "Values": [
+        "0",
+        "20"
+      ],
+      "ResetOnInit": true
+    },
+    {
+      "Name": "CPUBWHystLength",
+      "Path": "/sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/bw_hwmon/hyst_length",
+      "Values": [
+        "0",
+        "10"
+      ],
+      "ResetOnInit": true
+    },
+    {
+      "Name": "CPUBWMinFreq",
+      "Path": "/sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/min_freq",
+      "Values": [
+        "12298",
+        "9155",
+        "4577"
       ],
       "ResetOnInit": true
     },
     {
       "Name": "LLCCBWMinFreq",
-      "Path": "/sys/devices/system/cpu/bus_dcvs/DDR/boost_freq",
+      "Path": "/sys/class/devfreq/soc:qcom,cpu-llcc-ddr-bw/min_freq",
       "Values": [
-        "1708000",
-        "1017000",
-        "200000"
+        "6515",
+        "3879",
+        "762"
       ],
       "ResetOnInit": true
     },
@@ -157,19 +201,97 @@
       "PowerHint": "INTERACTION",
       "Node": "UclampTAMin",
       "Duration": 58,
-      "Value": "10"
+      "Value": "30"
+    },
+    {
+      "PowerHint": "INTERACTION",
+      "Node": "CPUBWHystTriggerCount",
+      "Duration": 58,
+      "Value": "0"
+    },
+    {
+      "PowerHint": "INTERACTION",
+      "Node": "CPUBWHystLength",
+      "Duration": 58,
+      "Value": "0"
+    },
+    {
+      "PowerHint": "INTERACTION",
+      "Node": "CPUBWHistMemory",
+      "Duration": 58,
+      "Value": "0"
+    },
+    {
+      "PowerHint": "INTERACTION",
+      "Node": "CPUBWMinFreq",
+      "Duration": 58,
+      "Value": "9155"
+    },
+    {
+      "PowerHint": "INTERACTION",
+      "Node": "LLCCBWMinFreq",
+      "Duration": 58,
+      "Value": "3879"
+    },
+    {
+      "PowerHint": "LAUNCH",
+      "Node": "CPUBigClusterMinFreq",
+      "Duration": 1000,
+      "Value": "2400000"
+    },
+    {
+      "PowerHint": "LAUNCH",
+      "Node": "CPUBigPlusClusterMinFreq",
+      "Duration": 1000,
+      "Value": "2400000"
+    },
+    {
+      "PowerHint": "LAUNCH",
+      "Node": "CPULittleClusterMinFreq",
+      "Duration": 1000,
+      "Value": "1804800"
+    },
+    {
+      "PowerHint": "LAUNCH",
+      "Node": "CPUBWHystTriggerCount",
+      "Duration": 1000,
+      "Value": "0"
+    },
+    {
+      "PowerHint": "LAUNCH",
+      "Node": "CPUBWHystLength",
+      "Duration": 1000,
+      "Value": "0"
+    },
+    {
+      "PowerHint": "LAUNCH",
+      "Node": "CPUBWHistMemory",
+      "Duration": 1000,
+      "Value": "0"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "CPUBWMinFreq",
       "Duration": 1000,
-      "Value": "806000"
+      "Value": "12298"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "LLCCBWMinFreq",
       "Duration": 1000,
-      "Value": "1708000"
+      "Value": "6515"
+    },
+    {
+      "PowerHint": "LAUNCH",
+      "Node": "GPUForceClkOn",
+      "Duration": 1000,
+      "Value": "1"
+    },
+    {
+      "PowerHint": "LAUNCH",
+      "Node": "GPUForceRailOn",
+      "Duration": 1000,
+      "Value": "1"
     },
     {
       "PowerHint": "LAUNCH",
@@ -182,6 +304,24 @@
       "Node": "PowerHALRenderingState",
       "Duration": 0,
       "Value": "EXPENSIVE_RENDERING"
+    },
+    {
+      "PowerHint": "EXPENSIVE_RENDERING",
+      "Node": "CPULittleClusterMinFreq",
+      "Duration": 0,
+      "Value": "1804800"
+    },
+    {
+      "PowerHint": "EXPENSIVE_RENDERING",
+      "Node": "CPUBigClusterMinFreq",
+      "Duration": 0,
+      "Value": "1651200"
+    },
+    {
+      "PowerHint": "EXPENSIVE_RENDERING",
+      "Node": "GPUMinFreq",
+      "Duration": 0,
+      "Value": "0"
     },
     {
       "PowerHint": "SUSTAINED_PERFORMANCE",
@@ -212,32 +352,6 @@
       "Node": "GPUMaxFreq",
       "Duration": 0,
       "Value": "2"
-    }
-  ],
-  "AdpfConfig": [
-    {
-      "Name": "REFRESH_120FPS",
-      "PID_On": true,
-      "PID_Po": 5.0,
-      "PID_Pu": 3.0,
-      "PID_I": 0.001,
-      "PID_I_Init": 200,
-      "PID_I_High": 512,
-      "PID_I_Low": -30,
-      "PID_Do": 300.0,
-      "PID_Du": 0.0,
-      "UclampMin_On": true,
-      "UclampMin_Init": 162,
-      "UclampMin_High": 480,
-      "UclampMin_LoadUp": 162,
-      "UclampMin_LoadReset": 162,
-      "UclampMin_Low": 2,
-      "SamplingWindow_P": 1,
-      "SamplingWindow_I": 0,
-      "SamplingWindow_D": 1,
-      "ReportingRateLimitNs": 166666660,
-      "TargetTimeFactor": 1.4,
-      "StaleTimeFactor": 10.0
     }
   ]
 }
