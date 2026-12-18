@@ -120,6 +120,9 @@ on post-fs-data
     mkdir /data/vendor/audio/ultrasound 0770 audioserver audio
 
 on early-boot
+    # WLAN enable delay, must be set before wpss_boot (init.vendor.wlan.rc)
+    write /sys/kernel/icnss/wlan_en_delay 1000
+
     # Enable WLAN cold boot calibration
     write /sys/devices/platform/soc/b0000000.qcom,cnss-qca6490/fs_ready 1
 
@@ -152,6 +155,10 @@ on boot
     # Set fingerprint related permissions
     chown system system /sys/devices/platform/soc/soc:qcom,dsi-display-primary/fod_hbm
     chown system system /sys/devices/platform/soc/soc:qcom,dsi-display-primary/fod_ui
+
+    # DC dimming
+    chown system system /sys/devices/platform/soc/soc:qcom,dsi-display-primary/dimlayer_exposure
+    chmod 0664 /sys/devices/platform/soc/soc:qcom,dsi-display-primary/dimlayer_exposure
     chown system system /sys/devices/virtual/touch/tp_dev/fod_status
     chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/irq
     chown system system /sys/bus/platform/devices/soc:fingerprint_fpc/irq_enable
@@ -178,7 +185,7 @@ on charger
     start vendor.power_off_alarm
     setprop sys.usb.controller a600000.dwc3
     setprop sys.usb.configfs 1
-    write /sys/module/lpm_levels/parameters/sleep_disabled N
+    write /sys/devices/system/cpu/qcom_lpm/parameters/sleep_disabled 0
 
 service vendor.lowi /vendor/bin/lowirpcd
    class core
