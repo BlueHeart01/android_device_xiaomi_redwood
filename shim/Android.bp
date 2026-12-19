@@ -13,3 +13,17 @@ cc_library {
     compile_multilib: "both",
     vendor: true,
 }
+
+cc_library_shared {
+    name: "libgui_shim_redwood",
+    srcs: [
+        "libgui/Surface.cpp",
+        "libgui/SurfaceComposerClient.cpp",
+    ],
+    shared_libs: [
+        "libbinder",
+        "libgui",
+        "libutils",
+    ],
+    system_ext_specific: true,
+}
