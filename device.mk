@@ -436,6 +436,7 @@ PRODUCT_PACKAGES += \
 
 # Shim
 PRODUCT_PACKAGES += \
+	libgui_shim_redwood \
 	libmisightjson_shim
 
 PRODUCT_COPY_FILES += \
