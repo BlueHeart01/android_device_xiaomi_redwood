@@ -42,6 +42,10 @@
          capability can provide power savings when wifi needs to be always kept on. -->
     <bool translatable="false" name="config_wifi_background_scan_support">true</bool>
 
+    <!-- TCP buffers in bytes: rmem min,default,max, then wmem min,default,max. The default
+         stops at 2 MB received and 1 MB sent, which holds back a connection to a far server. -->
+    <string translatable="false" name="config_wifi_tcp_buffers">524288,1048576,8388608,262144,524288,4194304</string>
+
     <!-- Indicates that connected MAC randomization is supported on this device -->
     <bool translatable="false" name="config_wifi_connected_mac_randomization_supported">true</bool>
 
