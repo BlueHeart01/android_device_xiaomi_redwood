@@ -68,9 +68,10 @@ function configure_memory_parameters() {
 	ProductName=`getprop ro.product.name`
 
 	configure_read_ahead_kb_values
-	# Reclaim anon into zram as readily as file pages, so app code
-	# and libraries stay cached instead of being read back from UFS
-	echo 100 > /proc/sys/vm/swappiness
+	# Prefer reclaiming anon into zram over dropping file pages, so app code
+	# and libraries stay cached. Reading them back from UFS blocks the UI
+	# threads for up to 20 ms, a zram swap-in takes microseconds.
+	echo 160 > /proc/sys/vm/swappiness
 
 	# GKI has no extra_free_kbytes, so wsf is what wakes kswapd early.
 	# 1 left only an 8 MB gap and app launches fell into direct reclaim.
