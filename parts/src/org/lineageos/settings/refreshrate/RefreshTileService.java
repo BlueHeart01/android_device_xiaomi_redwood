@@ -24,6 +24,7 @@ import android.service.quicksettings.TileService;
 import android.view.Display;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -47,41 +48,52 @@ public class RefreshTileService extends TileService {
         for (Display.Mode m : modes) {
             int rate = (int) Math.round(m.getRefreshRate());
             if (m.getPhysicalWidth() == mode.getPhysicalWidth() &&
-                m.getPhysicalHeight() == mode.getPhysicalHeight()) {
+                m.getPhysicalHeight() == mode.getPhysicalHeight() &&
+                !availableRates.contains(rate)) {
                 availableRates.add(rate);
             }
         }
+        Collections.sort(availableRates);
         syncFromSettings();
     }
 
-    private int getSettingOf(String key) {
-        float rate = Settings.System.getFloat(context.getContentResolver(), key, 120);
+    private int getSettingOf(String key, int fallbackIndex) {
+        if (availableRates.isEmpty()) {
+            return 0;
+        }
+        float defaultRate = availableRates.get(fallbackIndex);
+        float rate = Settings.System.getFloat(context.getContentResolver(), key, defaultRate);
         int active = availableRates.indexOf((int) Math.round(rate));
-        return Math.max(active, 0);
+        return active >= 0 ? active : fallbackIndex;
     }
 
     private void syncFromSettings() {
-        activeRateMin = getSettingOf(KEY_MIN_REFRESH_RATE);
-        activeRateMax = getSettingOf(KEY_PEAK_REFRESH_RATE);
+        if (availableRates.isEmpty()) {
+            return;
+        }
+        activeRateMin = getSettingOf(KEY_MIN_REFRESH_RATE, 0);
+        activeRateMax = getSettingOf(KEY_PEAK_REFRESH_RATE, availableRates.size() - 1);
     }
 
     private void cycleRefreshRate() {
-        if (activeRateMax == 0) {
-    	    if(activeRateMin == 0) {
-                activeRateMin = availableRates.size();
-    	    }
-	        activeRateMax = activeRateMin;
-	        float rate = availableRates.get(activeRateMin - 1);
-      	    Settings.System.putFloat(context.getContentResolver(), KEY_MIN_REFRESH_RATE, rate);
+        if (availableRates.isEmpty()) {
+            return;
         }
-        float rate = availableRates.get(activeRateMax - 1);
+        int next = (activeRateMax + 1) % availableRates.size();
+        float rate = availableRates.get(next);
+        Settings.System.putFloat(context.getContentResolver(), KEY_MIN_REFRESH_RATE, rate);
         Settings.System.putFloat(context.getContentResolver(), KEY_PEAK_REFRESH_RATE, rate);
     }
 
     private void updateTileView() {
+        if (availableRates.isEmpty()) {
+            return;
+        }
         String displayText;
-        int min = availableRates.get(activeRateMin);
-        int max = availableRates.get(activeRateMax);
+        int minIndex = Math.min(activeRateMin, activeRateMax);
+        int maxIndex = Math.max(activeRateMin, activeRateMax);
+        int min = availableRates.get(minIndex);
+        int max = availableRates.get(maxIndex);
 
         displayText = String.format(Locale.US, min == max ? "%d Hz" : "%d - %d Hz", min, max);
         tile.setContentDescription(displayText);

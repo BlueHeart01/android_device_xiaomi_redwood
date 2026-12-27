@@ -29,6 +29,7 @@ public final class RefreshUtils {
 
     private static final String REFRESH_CONTROL = "refresh_control";
     private static final String REFRESH_SERVICE = "refresh_service";
+    private static final String REFRESH_DEFAULTS_MIGRATED = "refresh_defaults_migrated";
 
     private static final String KEY_PEAK_REFRESH_RATE = "peak_refresh_rate";
     private static final String KEY_MIN_REFRESH_RATE = "min_refresh_rate";
@@ -39,7 +40,8 @@ public final class RefreshUtils {
     protected static final int STATE_HIGH = 2;
     protected static final int STATE_EXTREME = 3;
 
-    private static final float REFRESH_STATE_DEFAULT = 120f;
+    private static final float REFRESH_STATE_DEFAULT_PEAK = 120f;
+    private static final float REFRESH_STATE_DEFAULT_MIN = 60f;
     private static final float REFRESH_STATE_MEDIUM = 60f;
     private static final float REFRESH_STATE_HIGH = 90f;
     private static final float REFRESH_STATE_EXTREME = 120f;
@@ -60,10 +62,27 @@ public final class RefreshUtils {
     }
 
     public static void initialize(Context context) {
-        defaultMaxRate = Settings.System.getFloat(context.getContentResolver(), KEY_PEAK_REFRESH_RATE, REFRESH_STATE_DEFAULT);
-        defaultMinRate = Settings.System.getFloat(context.getContentResolver(), KEY_MIN_REFRESH_RATE, REFRESH_STATE_DEFAULT);
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        float peak = Settings.System.getFloat(context.getContentResolver(), KEY_PEAK_REFRESH_RATE, REFRESH_STATE_DEFAULT_PEAK);
+        float min = Settings.System.getFloat(context.getContentResolver(), KEY_MIN_REFRESH_RATE, REFRESH_STATE_DEFAULT_MIN);
 
-        if (isServiceEnabled(context))
+        if (!prefs.getBoolean(REFRESH_DEFAULTS_MIGRATED, false)) {
+            // Previous builds initialized both rates to 120 Hz. Restore an
+            // adaptive 60-120 Hz default once after upgrading.
+            if (min == REFRESH_STATE_DEFAULT_PEAK && peak == REFRESH_STATE_DEFAULT_PEAK) {
+                min = REFRESH_STATE_DEFAULT_MIN;
+                Settings.System.putFloat(context.getContentResolver(), KEY_MIN_REFRESH_RATE, min);
+            }
+            prefs.edit().putBoolean(REFRESH_DEFAULTS_MIGRATED, true).apply();
+        }
+
+        defaultMaxRate = peak > 0f ? peak : REFRESH_STATE_DEFAULT_PEAK;
+        defaultMinRate = min > 0f ? min : REFRESH_STATE_DEFAULT_MIN;
+        if (defaultMinRate > defaultMaxRate)
+            defaultMinRate = defaultMaxRate;
+
+        String value = prefs.getString(REFRESH_CONTROL, null);
+        if (hasConfiguredApps(value))
             startService(context);
         else
             setDefaultRefreshRate(context);
@@ -80,8 +99,15 @@ public final class RefreshUtils {
         PreferenceManager.getDefaultSharedPreferences(context).edit().putString(REFRESH_SERVICE, "false").apply();
     }
 
-    protected static boolean isServiceEnabled(Context context) {
-        return true;
+    private static boolean hasConfiguredApps(String value) {
+        if (value == null || value.isEmpty())
+            return false;
+
+        for (String mode : value.split(":")) {
+            if (mode.indexOf(',') >= 0)
+                return true;
+        }
+        return false;
     }
 
     private void writeValue(String profiles) {
@@ -119,6 +145,13 @@ public final class RefreshUtils {
         finalString = modes[0] + ":" + modes[1] + ":" + modes[2];
 
         writeValue(finalString);
+
+        if (hasConfiguredApps(finalString))
+            startService(mContext);
+        else {
+            stopService(mContext);
+            setDefaultRefreshRate(mContext);
+        }
     }
 
     protected int getStateForPackage(String packageName) {
@@ -136,8 +169,18 @@ public final class RefreshUtils {
     }
 
     protected static void setDefaultRefreshRate(Context context) {
-        Settings.System.putFloat(context.getContentResolver(), KEY_PEAK_REFRESH_RATE, defaultMaxRate);
-        Settings.System.putFloat(context.getContentResolver(), KEY_MIN_REFRESH_RATE, defaultMinRate);
+        float maxrate = defaultMaxRate > 0f ? defaultMaxRate
+                : Settings.System.getFloat(context.getContentResolver(), KEY_PEAK_REFRESH_RATE, REFRESH_STATE_DEFAULT_PEAK);
+        if (maxrate <= 0f)
+            maxrate = REFRESH_STATE_DEFAULT_PEAK;
+        float minrate = defaultMinRate > 0f ? defaultMinRate
+                : Settings.System.getFloat(context.getContentResolver(), KEY_MIN_REFRESH_RATE, REFRESH_STATE_DEFAULT_MIN);
+        if (minrate <= 0f)
+            minrate = REFRESH_STATE_DEFAULT_MIN;
+        if (minrate > maxrate)
+            minrate = maxrate;
+        Settings.System.putFloat(context.getContentResolver(), KEY_PEAK_REFRESH_RATE, maxrate);
+        Settings.System.putFloat(context.getContentResolver(), KEY_MIN_REFRESH_RATE, minrate);
     }
 
     protected void setRefreshRate(String packageName) {
@@ -145,12 +188,12 @@ public final class RefreshUtils {
         String modes[];
 
         if (!isAppInList) {
-            defaultMaxRate = Settings.System.getFloat(mContext.getContentResolver(), KEY_PEAK_REFRESH_RATE, REFRESH_STATE_DEFAULT);
-            defaultMinRate = Settings.System.getFloat(mContext.getContentResolver(), KEY_MIN_REFRESH_RATE, REFRESH_STATE_DEFAULT);
+            defaultMaxRate = Settings.System.getFloat(mContext.getContentResolver(), KEY_PEAK_REFRESH_RATE, REFRESH_STATE_DEFAULT_PEAK);
+            defaultMinRate = Settings.System.getFloat(mContext.getContentResolver(), KEY_MIN_REFRESH_RATE, REFRESH_STATE_DEFAULT_MIN);
         }
 
-        float minrate = defaultMinRate;
-        float maxrate = defaultMaxRate;
+        float minrate = defaultMinRate > 0f ? defaultMinRate : REFRESH_STATE_DEFAULT_MIN;
+        float maxrate = defaultMaxRate > 0f ? defaultMaxRate : REFRESH_STATE_DEFAULT_PEAK;
 
         if (value != null) {
             modes = value.split(":");
