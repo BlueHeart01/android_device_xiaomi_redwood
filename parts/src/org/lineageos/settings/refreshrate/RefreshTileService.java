@@ -57,22 +57,23 @@ public class RefreshTileService extends TileService {
         syncFromSettings();
     }
 
-    private int getSettingOf(String key, int fallbackIndex) {
+    private int getSettingOf(String key) {
         if (availableRates.isEmpty()) {
             return 0;
         }
-        float defaultRate = availableRates.get(fallbackIndex);
+        int highestIndex = availableRates.size() - 1;
+        float defaultRate = availableRates.get(highestIndex);
         float rate = Settings.System.getFloat(context.getContentResolver(), key, defaultRate);
         int active = availableRates.indexOf((int) Math.round(rate));
-        return active >= 0 ? active : fallbackIndex;
+        return active >= 0 ? active : highestIndex;
     }
 
     private void syncFromSettings() {
         if (availableRates.isEmpty()) {
             return;
         }
-        activeRateMin = getSettingOf(KEY_MIN_REFRESH_RATE, 0);
-        activeRateMax = getSettingOf(KEY_PEAK_REFRESH_RATE, availableRates.size() - 1);
+        activeRateMin = getSettingOf(KEY_MIN_REFRESH_RATE);
+        activeRateMax = getSettingOf(KEY_PEAK_REFRESH_RATE);
     }
 
     private void cycleRefreshRate() {
