@@ -48,23 +48,6 @@ on early-boot
     write /sys/kernel/boot_slpi/boot 1
     write /sys/devices/virtual/cvp/cvp/boot 1
 
-on boot
-    # Set the io-scheduler to bfq on all mq support devices
-    write /sys/block/sda/queue/scheduler bfq
-    write /sys/block/sdb/queue/scheduler bfq
-    write /sys/block/sdc/queue/scheduler bfq
-    write /sys/block/sdd/queue/scheduler bfq
-    write /sys/block/sde/queue/scheduler bfq
-    write /sys/block/sdf/queue/scheduler bfq
-
-    # Update io-scheduler tunables
-    write /sys/block/sda/queue/iosched/slice_idle 0
-    write /sys/block/sdb/queue/iosched/slice_idle 0
-    write /sys/block/sdc/queue/iosched/slice_idle 0
-    write /sys/block/sdd/queue/iosched/slice_idle 0
-    write /sys/block/sde/queue/iosched/slice_idle 0
-    write /sys/block/sdf/queue/iosched/slice_idle 0
-
 service kernel-post-boot /vendor/bin/sh /vendor/bin/init.kernel.post_boot-yupik.sh
     class core
     user root
@@ -74,7 +57,6 @@ service kernel-post-boot /vendor/bin/sh /vendor/bin/init.kernel.post_boot-yupik.
 
 on property:sys.boot_completed=1
     write /proc/sys/vm/page-cluster 0
-    write /proc/sys/vm/kswapd_threads 1
     # The 6.12 LPM governor starts with CPU power collapse off and leaves
     # turning it on to userspace once boot is done; until then every core
     # only ever idles in WFI
@@ -96,10 +78,3 @@ service vendor.msm_irqbalance /vendor/bin/msm_irqbalance -f /vendor/etc/msm_irqb
     class core
     user root
     group root
-    
-on property:vendor.post_boot.parsed=1
-     # IRQ Tuning
-     # IRQ 278: msm_drm
-     # IRQ 275: kgsl_3d0_irq
-     write /proc/irq/278/smp_affinity_list 2
-     write /proc/irq/275/smp_affinity_list 1
