@@ -54,6 +54,7 @@ public final class ThermalUtils {
     private static final String THERMAL_SCONFIG = "/sys/class/thermal/thermal_message/sconfig";
 
     private boolean mTouchModeChanged;
+    private String mLastThermalState = THERMAL_STATE_DEFAULT;
 
     private Display mDisplay;
     private SharedPreferences mSharedPrefs;
@@ -129,7 +130,16 @@ public final class ThermalUtils {
     }
 
     protected void setDefaultThermalProfile() {
-        FileUtils.writeLine(THERMAL_SCONFIG, THERMAL_STATE_DEFAULT);
+        writeThermalState(THERMAL_STATE_DEFAULT);
+    }
+
+    private void writeThermalState(String state) {
+        if (state.equals(mLastThermalState)) {
+            return;
+        }
+        if (FileUtils.writeLine(THERMAL_SCONFIG, state)) {
+            mLastThermalState = state;
+        }
     }
 
     protected void setThermalProfile(String packageName) {
@@ -150,9 +160,9 @@ public final class ThermalUtils {
                 state = THERMAL_STATE_GAMING;
             }
         }
-        FileUtils.writeLine(THERMAL_SCONFIG, state);
+        writeThermalState(state);
 
-        if (state == THERMAL_STATE_BENCHMARK || state == THERMAL_STATE_GAMING) {
+        if (THERMAL_STATE_BENCHMARK.equals(state) || THERMAL_STATE_GAMING.equals(state)) {
             updateTouchModes(packageName);
         } else if (mTouchModeChanged) {
             resetTouchModes();
