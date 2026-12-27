@@ -21,14 +21,11 @@ on property:sys.boot_completed=1
     write /dev/sys/fs/by-name/userdata/node_io_flag 8
 
 on property:vendor.post_boot.parsed=1
-    # Setup runtime cpusets
+    # Setup runtime cpusets. Background/system-background/restricted/audio-app
+    # are configured by init.kernel.post_boot-yupik.sh and init.target.rc.
     write /dev/cpuset/top-app/cpus 0-7
     write /dev/cpuset/foreground/cpus 0-6
     write /dev/cpuset/foreground_window/cpus 0-6
-    write /dev/cpuset/background/cpus 0-3
-    write /dev/cpuset/system-background/cpus 0-3
-    write /dev/cpuset/restricted/cpus 0-3
-    write /dev/cpuset/audio-app/cpus 0-3
 
     # Configure uclamp
     write /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 1
@@ -46,9 +43,6 @@ on property:vendor.post_boot.parsed=1
     write /dev/cpuctl/nnapi-hal/cpu.shares 20480
     write /dev/cpuctl/rt/cpu.shares 20480
     write /dev/cpuctl/top-app/cpu.shares 20480
-
-    # Disable multiple kswapd threads
-    write /proc/sys/vm/kswapd_threads 1
 
     # s2idle reaches AOSS sleep, CX collapse and DDR self-refresh; deep does not
     write /sys/power/mem_sleep "s2idle"
