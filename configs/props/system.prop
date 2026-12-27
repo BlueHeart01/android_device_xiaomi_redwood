@@ -12,7 +12,6 @@ debug.hwui.skia_tracing_enabled=false
 debug.hwui.skia_use_perfetto_track_events=false
 
 # Graphics
-debug.sf.disable_backpressure=1
 debug.sf.enable_hwc_vds=0
 
 # Media
