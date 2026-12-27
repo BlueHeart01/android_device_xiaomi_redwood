@@ -382,6 +382,7 @@ PRODUCT_PACKAGES += \
     ApertureOverlayRedwood \
     CarrierConfigOverlayRedwood \
     LineageSDKOverlayRedwood \
+    LineageSettingsProviderOverlayRedwood \
     TelephonyOverlayRedwood
 
 PRODUCT_PACKAGES += \
