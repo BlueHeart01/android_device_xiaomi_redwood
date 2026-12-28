@@ -121,6 +121,9 @@ BOARD_KERNEL_CMDLINE += deferred_probe_timeout=30 fw_devlink.sync_state=timeout
 # 6.18 checks netlink messages against allowxperm rules the older vendor
 # policy doesn't have; fall back to nlmsg_read/nlmsg_write for those
 BOARD_KERNEL_CMDLINE += redwood.nlmsg_legacy
+# Keep the vendor ACF speaker Music attenuation (-2.125 dB) on top/bottom amps
+# instead of snd-soc-aw88261's default music_att=0 (0 dB) override
+BOARD_KERNEL_CMDLINE += snd_soc_aw88261.music_att=-1
 
 # Kernel Pre-compiled
 TARGET_NO_KERNEL_OVERRIDE := true

@@ -44,9 +44,11 @@ public class DiracUtils {
     private static final String PREF_PRESET = "dirac_preset_pref";
     private static final String PREF_SCENE = "scenario_selection";
     private static final String PREF_LOUDNESS = "dirac_loudness_pref";
-    private static final String DEFAULT_PRESET = "0,2,-1,0,2,1,1";
-    // 3.5 dB expressed in millibels
-    private static final int LOUDNESS_GAIN_MB = 350;
+    private static final String PREF_TUNING_VERSION = "dirac_tuning_version";
+    private static final int TUNING_VERSION = 2;
+    private static final String DEFAULT_PRESET = "0,0.5,0.5,-1.5,-2,0.5,1,-1,0.5,1.5";
+    // 1.5 dB expressed in millibels to preserve speaker headroom
+    private static final int LOUDNESS_GAIN_MB = 150;
 
     private static DiracUtils mInstance;
 
@@ -199,10 +201,35 @@ public class DiracUtils {
         }
     }
 
+    public synchronized void migrateLegacyPrefsIfNeeded() {
+        SharedPreferences p = prefs();
+        if (p.getInt(PREF_TUNING_VERSION, 1) >= TUNING_VERSION) {
+            return;
+        }
+        SharedPreferences.Editor editor = p.edit();
+        String savedPreset = p.getString(PREF_PRESET, null);
+        if (savedPreset == null || savedPreset.split("\\s*,\\s*").length != DiracSound.EQ_BANDS) {
+            editor.putString(PREF_PRESET, DEFAULT_PRESET);
+        }
+        editor.putBoolean(PREF_LOUDNESS, false);
+        editor.putInt(PREF_TUNING_VERSION, TUNING_VERSION);
+        editor.apply();
+    }
+
     private void applyLevels(DiracSound fx, String preset) {
-        String[] level = preset.split("\\s*,\\s*");
-        for (int band = 0; band < level.length; band++) {
-            fx.setLevel(band, Float.valueOf(level[band]));
+        String[] level = (preset == null || preset.trim().isEmpty())
+                ? new String[0]
+                : preset.split("\\s*,\\s*");
+        for (int band = 0; band < DiracSound.EQ_BANDS; band++) {
+            float gain = 0f;
+            if (band < level.length && !level[band].isEmpty()) {
+                try {
+                    gain = Float.parseFloat(level[band]);
+                } catch (NumberFormatException e) {
+                    Log.w(TAG, "Invalid EQ gain at band " + band + ": " + level[band], e);
+                }
+            }
+            fx.setLevel(band, gain);
         }
     }
 
@@ -212,12 +239,28 @@ public class DiracUtils {
         fx.setHifiMode(mode);
     }
 
+    private void applyScenarioParams(DiracSound fx, int scene) {
+        fx.setScenario(scene);
+        try {
+            boolean isMovie = (scene == 2);
+            boolean isVocal = (scene == 3);
+            fx.setMode(isMovie ? 1 : 0);
+            fx.setMovie(isMovie ? 1 : 0);
+            fx.setMovieMode(0);
+            fx.setSurroundLevel(isMovie ? 1 : 0);
+            fx.setVocalLevel(isVocal ? 1 : 0);
+            fx.set3dSurround(isMovie);
+        } catch (Exception e) {
+            Log.d(TAG, "Extended MiSound scenario params unsupported", e);
+        }
+    }
+
     // Push every saved setting into the effect (it starts at defaults).
     private void applySavedSettings(DiracSound fx) {
         SharedPreferences p = prefs();
         fx.setHeadsetType(Integer.parseInt(p.getString(PREF_HEADSET, "0")));
         applyLevels(fx, p.getString(PREF_PRESET, DEFAULT_PRESET));
-        fx.setScenario(Integer.parseInt(p.getString(PREF_SCENE, "4")));
+        applyScenarioParams(fx, Integer.parseInt(p.getString(PREF_SCENE, "4")));
         if (p.getBoolean(PREF_HIFI, false)) {
             applyHifi(fx, 1);
         }
@@ -226,7 +269,8 @@ public class DiracUtils {
     /** Re-applies saved loudness and Dirac state after boot (async). */
     public void restoreSettings() {
         runAsync(() -> {
-            setLoudness(prefs().getBoolean(PREF_LOUDNESS, true));
+            migrateLegacyPrefsIfNeeded();
+            setLoudness(prefs().getBoolean(PREF_LOUDNESS, false));
             if (prefs().getBoolean(PREF_ENABLE, false)) {
                 applyState(true);
             }
@@ -235,12 +279,20 @@ public class DiracUtils {
 
     private synchronized boolean applyState(boolean enable) {
         try {
+            migrateLegacyPrefsIfNeeded();
             DiracSound fx = effect();
-            fx.setEnabled(enable);
-            fx.setMusic(enable ? 1 : 0);
-            if (enable) {
-                applySavedSettings(fx);
+            if (!enable) {
+                fx.setMusic(0);
+                try {
+                    fx.setMovie(0);
+                } catch (Exception ignored) {
+                }
+                fx.setEnabled(false);
+                return true;
             }
+            fx.setEnabled(true);
+            fx.setMusic(1);
+            applySavedSettings(fx);
             return true;
         } catch (Exception e) {
             Log.w(TAG, "Failed to apply Dirac state", e);
@@ -283,10 +335,10 @@ public class DiracUtils {
     }
 
     public void setScenario(int sceneInt) {
-        guarded(fx -> fx.setScenario(sceneInt));
+        guarded(fx -> applyScenarioParams(fx, sceneInt));
     }
 
-    // Global +3.5 dB loudness (AOSP LoudnessEnhancer has a built-in limiter)
+    // Global +1.5 dB loudness (AOSP LoudnessEnhancer has a built-in limiter; off by default)
     public synchronized void setLoudness(boolean enable) {
         try {
             if (mLoudness == null) {

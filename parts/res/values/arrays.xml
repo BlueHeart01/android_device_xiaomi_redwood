@@ -110,19 +110,23 @@
         <item>29</item>
     </string-array>
 
-    <!-- Values for Dirac preset pref -->
+    <!-- Values for Dirac preset pref (10 bands: 31, 63, 125, 250, 500, 1k, 2k, 4k, 8k, 16k Hz) -->
     <string-array name="dirac_preset_pref_entries" translatable="false">
+        <item>@string/dirac_preset_xiaomi_15_ultra</item>
         <item>@string/dirac_preset_music</item>
         <item>@string/dirac_preset_movie</item>
+        <item>@string/dirac_preset_voice</item>
         <item>@string/dirac_preset_speaker</item>
         <item>@string/dirac_preset_balanced</item>
     </string-array>
 
     <string-array name="dirac_preset_pref_values" translatable="false">
-        <item>"0,2,-1,0,1,2,2"</item>
-        <item>"0,2,-2,1,3,1,1"</item>
-        <item>"-2,3,0,1,2,1,1"</item>
-        <item>"0,2,-1,0,2,1,1"</item>
+        <item>"0,0.5,0.5,-1.5,-2,0.5,1,-1,0.5,1.5"</item>
+        <item>"0,1,1,-1,-1.5,0,1,-0.5,1,1.5"</item>
+        <item>"0,0.5,1.5,-1.5,-2,0.5,1.5,-0.5,1,1.5"</item>
+        <item>"-2,-1.5,-0.5,-1.5,-1,1.5,2,0.5,0.5,0"</item>
+        <item>"-1.5,-0.5,1,-1.5,-2,1,1.5,-1.5,0.5,1"</item>
+        <item>"0,0,0,0,0,0,0,0,0,0"</item>
     </string-array>
 
     <string-array name="scenario_selector_titles" translatable="false">

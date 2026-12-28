@@ -41,8 +41,8 @@ public class DiracSettingsFragment extends PreferenceFragment implements
     private static final String PREF_PRESET = "dirac_preset_pref";
     private static final String PREF_SCENE = "scenario_selection";
     private static final String PREF_LOUDNESS = "dirac_loudness_pref";
-    // Scene linked to each preset: Music, Movie, Speaker, Balanced
-    private static final int[] PRESET_SCENES = {1, 2, 4, 4};
+    // Scene linked to each preset: Xiaomi 15 Ultra, Music, Movie, Vocal, Speaker, Balanced
+    private static final int[] PRESET_SCENES = {4, 1, 2, 3, 4, 4};
 
     private MainSwitchPreference mSwitchBar;
 
@@ -59,13 +59,14 @@ public class DiracSettingsFragment extends PreferenceFragment implements
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
-        addPreferencesFromResource(R.xml.dirac_settings);
-
         try {
             mDiracUtils = DiracUtils.getInstance(getActivity());
+            mDiracUtils.migrateLegacyPrefsIfNeeded();
         } catch (Exception e) {
             Log.d(TAG, "Dirac is not present in system");
         }
+
+        addPreferencesFromResource(R.xml.dirac_settings);
 
         // Find every preference first, so nothing is null when a
         // listener fires.

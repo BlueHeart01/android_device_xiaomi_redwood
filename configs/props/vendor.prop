@@ -22,6 +22,8 @@ ro.audio.monitorRotation=true
 ro.vendor.audio.scenario.support=true
 ro.vendor.audio.sdk.fluencetype=fluence
 ro.vendor.audio.sdk.ssr=false
+ro.vendor.audio.sfx.speaker=true
+ro.vendor.audio.sfx.spk.movie=true
 ro.vendor.audio.soundfx.usb=true
 ro.vendor.audio.soundtrigger.adjconf=true
 ro.vendor.audio.soundtrigger.appdefine.cnn.level=45
@@ -48,7 +50,7 @@ vendor.audio.adm.buffering.ms=12
 vendor.audio.enable.mirrorlink=false
 vendor.audio.feature.a2dp_offload.enable=true
 vendor.audio.feature.afe_proxy.enable=true
-vendor.audio.feature.battery_listener.enable=true
+vendor.audio.feature.battery_listener.enable=false
 vendor.audio.feature.compress_in.enable=true
 vendor.audio.feature.compress_meta_data.enable=true
 vendor.audio.feature.concurrent_capture.enable=true
@@ -211,7 +213,7 @@ debug.sdm.support_writeback=0
 # Media
 debug.stagefright.c2inputsurface=-1
 media.stagefright.thumbnail.prefer_hw_codecs=true
-ro.config.vc_call_vol_steps=11
+ro.config.vc_call_vol_steps=5
 
 # NFC
 ro.vendor.nfc.repair=1

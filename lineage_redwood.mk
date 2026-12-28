@@ -28,5 +28,7 @@ PRODUCT_BUILD_PROP_OVERRIDES += \
     DeviceProduct=$(PRODUCT_SYSTEM_NAME)
 
 # Flags
-TARGET_INCLUDES_OEM_App := true
+# Disable Moto Dolby UI/daxService (its dax-default.xml pushes +12 dB speaker bass
+# and fights MiSound); keep Dolby Vision and Codec2 Dolby decoders enabled.
+TARGET_INCLUDES_OEM_App := false
 TARGET_INCLUDES_DolbyVision := true
