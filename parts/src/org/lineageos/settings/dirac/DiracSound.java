@@ -40,12 +40,28 @@ public class DiracSound extends AudioEffect {
     private static final int DIRACSOUND_PARAM_3D_SURROUND = 20;
     private static final int DIRACSOUND_PARAM_ENABLE = 25;
 
-    private static final UUID EFFECT_TYPE_DIRACSOUND =
+    public static final UUID EFFECT_TYPE_DIRACSOUND =
             UUID.fromString("5b8e36a5-144a-4c38-b1d7-0002a5d5c51b");
     private static final String TAG = "DiracSound";
 
     public DiracSound(int priority, int audioSession) {
         super(EFFECT_TYPE_NULL, EFFECT_TYPE_DIRACSOUND, priority, audioSession);
+    }
+
+    @Override
+    public boolean hasControl() {
+        try {
+            return super.hasControl();
+        } catch (IllegalStateException e) {
+            return false;
+        }
+    }
+
+    public boolean isNativeEnabled() {
+        int[] value = new int[1];
+        int count = getParameter(DIRACSOUND_PARAM_ENABLE, value);
+        checkStatus(count);
+        return count >= 1 && value[0] == 1;
     }
 
     @Override

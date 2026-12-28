@@ -48,10 +48,17 @@
         android:key="dirac_preset_pref"
         android:entries="@array/dirac_preset_pref_entries"
         android:entryValues="@array/dirac_preset_pref_values"
-        android:defaultValue="0,0.5,0.5,-1.5,-2,0.5,1,-1,0.5,1.5"
+        android:defaultValue="0,1,1.5,-1,-1.5,1,1.5,-0.5,1,2"
         android:icon="@drawable/ic_dirac_preset"
         android:title="@string/dirac_preset_title"
         android:summary="%s" />
+
+    <SwitchPreference
+        android:key="dirac_surround_pref"
+        android:defaultValue="false"
+        android:icon="@drawable/ic_dirac_preset"
+        android:title="@string/dirac_surround_title"
+        android:summary="@string/dirac_surround_summary" />
 
     <PreferenceCategory
         android:key="dirac_hifi"

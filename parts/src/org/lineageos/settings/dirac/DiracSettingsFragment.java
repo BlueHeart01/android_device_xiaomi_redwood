@@ -18,8 +18,8 @@ package org.lineageos.settings.dirac;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.widget.CompoundButton;
 import android.util.Log;
+import android.widget.CompoundButton;
 
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
@@ -32,7 +32,8 @@ import com.android.settingslib.widget.MainSwitchPreference;
 import org.lineageos.settings.R;
 
 public class DiracSettingsFragment extends PreferenceFragment implements
-        OnPreferenceChangeListener, CompoundButton.OnCheckedChangeListener {
+        OnPreferenceChangeListener, CompoundButton.OnCheckedChangeListener,
+        DiracUtils.StateListener {
 
     private static final String TAG = "DiracSettingsFragment";
     private static final String PREF_ENABLE = "dirac_enable";
@@ -40,6 +41,7 @@ public class DiracSettingsFragment extends PreferenceFragment implements
     private static final String PREF_HIFI = "dirac_hifi_pref";
     private static final String PREF_PRESET = "dirac_preset_pref";
     private static final String PREF_SCENE = "scenario_selection";
+    private static final String PREF_SURROUND = "dirac_surround_pref";
     private static final String PREF_LOUDNESS = "dirac_loudness_pref";
     // Scene linked to each preset: Xiaomi 15 Ultra, Music, Movie, Vocal, Speaker, Balanced
     private static final int[] PRESET_SCENES = {4, 1, 2, 3, 4, 4};
@@ -48,10 +50,12 @@ public class DiracSettingsFragment extends PreferenceFragment implements
 
     private ListPreference mHeadsetType;
     private ListPreference mPreset;
+    private SwitchPreference mSurround;
     private SwitchPreference mHifi;
     private SwitchPreference mLoudness;
     private ListPreference mScenes;
     private DiracUtils mDiracUtils;
+    private boolean mSupported;
 
     // True while we change the main switch from code, so it is not
     // treated as a user toggle.
@@ -62,8 +66,10 @@ public class DiracSettingsFragment extends PreferenceFragment implements
         try {
             mDiracUtils = DiracUtils.getInstance(getActivity());
             mDiracUtils.migrateLegacyPrefsIfNeeded();
+            mSupported = mDiracUtils.isDiracSupported();
         } catch (Exception e) {
-            Log.d(TAG, "Dirac is not present in system");
+            Log.d(TAG, "Dirac is not present in system", e);
+            mSupported = false;
         }
 
         addPreferencesFromResource(R.xml.dirac_settings);
@@ -73,31 +79,75 @@ public class DiracSettingsFragment extends PreferenceFragment implements
         mSwitchBar = (MainSwitchPreference) findPreference(PREF_ENABLE);
         mHeadsetType = (ListPreference) findPreference(PREF_HEADSET);
         mPreset = (ListPreference) findPreference(PREF_PRESET);
+        mSurround = (SwitchPreference) findPreference(PREF_SURROUND);
         mHifi = (SwitchPreference) findPreference(PREF_HIFI);
         mLoudness = (SwitchPreference) findPreference(PREF_LOUDNESS);
         mScenes = (ListPreference) findPreference(PREF_SCENE);
 
         mHeadsetType.setOnPreferenceChangeListener(this);
         mPreset.setOnPreferenceChangeListener(this);
+        mSurround.setOnPreferenceChangeListener(this);
         mHifi.setOnPreferenceChangeListener(this);
         mLoudness.setOnPreferenceChangeListener(this);
         mScenes.setOnPreferenceChangeListener(this);
 
-        // Saved state is the truth; reading it back from the effect made
-        // the switch flip back and could crash here.
-        boolean enhancerEnabled = mDiracUtils != null && mDiracUtils.isDiracEnabled();
-        setSwitchSilently(enhancerEnabled);
+        if (!mSupported) {
+            mSwitchBar.setEnabled(false);
+        }
+        syncUiState();
 
         // Only listen to the switch once the screen is fully set up.
         mSwitchBar.addOnSwitchChangeListener(this);
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (mDiracUtils != null) {
+            mDiracUtils.addStateListener(this);
+            syncUiState();
+        }
+    }
+
+    @Override
+    public void onPause() {
+        if (mDiracUtils != null) {
+            mDiracUtils.removeStateListener(this);
+        }
+        super.onPause();
+    }
+
+    @Override
+    public void onStateChanged() {
+        Activity activity = getActivity();
+        if (activity != null) {
+            activity.runOnUiThread(this::syncUiState);
+        }
+    }
+
+    private void syncUiState() {
+        boolean enhancerEnabled = mSupported && mDiracUtils != null && mDiracUtils.isDiracEnabled();
+        if (mDiracUtils != null && getActivity() != null) {
+            android.content.SharedPreferences p =
+                    androidx.preference.PreferenceManager.getDefaultSharedPreferences(getActivity());
+            mHifi.setChecked(p.getBoolean(PREF_HIFI, false));
+            mSurround.setChecked(p.getBoolean(PREF_SURROUND, false));
+            mLoudness.setChecked(p.getBoolean(PREF_LOUDNESS, false));
+            mScenes.setValue(p.getString(PREF_SCENE, "4"));
+            mPreset.setValue(p.getString(PREF_PRESET, "0,1,1.5,-1,-1.5,1,1.5,-0.5,1,2"));
+            mHeadsetType.setValue(p.getString(PREF_HEADSET, "0"));
+        }
+        setSwitchSilently(enhancerEnabled);
+    }
+
     private void updateDependents(boolean enabled) {
+        boolean active = mSupported && enabled;
         boolean hifi = mHifi.isChecked();
-        mHifi.setEnabled(enabled);
-        mScenes.setEnabled(enabled);
-        mHeadsetType.setEnabled(enabled && !hifi);
-        mPreset.setEnabled(enabled && !hifi);
+        mHifi.setEnabled(active);
+        mScenes.setEnabled(active);
+        mHeadsetType.setEnabled(active && !hifi);
+        mPreset.setEnabled(active && !hifi);
+        mSurround.setEnabled(active && !hifi);
     }
 
     private void setSwitchSilently(boolean checked) {
@@ -123,6 +173,7 @@ public class DiracSettingsFragment extends PreferenceFragment implements
                 if (utils.isDiracEnabled()) {
                     mHeadsetType.setEnabled(!on);
                     mPreset.setEnabled(!on);
+                    mSurround.setEnabled(!on);
                 }
                 return true;
             }
@@ -147,6 +198,11 @@ public class DiracSettingsFragment extends PreferenceFragment implements
                 utils.runAsync(() -> utils.setScenario(scene));
                 return true;
             }
+            case PREF_SURROUND: {
+                final boolean on = (Boolean) newValue;
+                utils.runAsync(() -> utils.setSurroundEnabled(on));
+                return true;
+            }
             case PREF_LOUDNESS: {
                 final boolean on = (Boolean) newValue;
                 utils.runAsync(() -> utils.setLoudness(on));
@@ -162,27 +218,21 @@ public class DiracSettingsFragment extends PreferenceFragment implements
         if (mIgnoreSwitch) return;
 
         final DiracUtils utils = mDiracUtils;
-        if (utils == null) {
+        if (utils == null || !mSupported) {
             setSwitchSilently(false);
             return;
         }
 
-        if (!isChecked) {
-            mHifi.setChecked(false);
-        }
         updateDependents(isChecked);
 
         // Audio calls can take a while: keep them off the UI thread.
         utils.runAsync(() -> {
             boolean ok = utils.setEnabled(isChecked);
-            if (ok && !isChecked) {
-                utils.setHifiMode(0);
-            }
             if (!ok) {
                 Log.w(TAG, "Could not switch Dirac " + (isChecked ? "on" : "off"));
                 Activity activity = getActivity();
                 if (activity != null) {
-                    activity.runOnUiThread(() -> setSwitchSilently(!isChecked));
+                    activity.runOnUiThread(this::syncUiState);
                 }
             }
         });
