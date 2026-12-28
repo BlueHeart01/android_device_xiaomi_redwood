@@ -30,6 +30,7 @@ import android.view.Display.HdrCapabilities;
 import org.lineageos.settings.utils.FileUtils;
 import org.lineageos.settings.thermal.ThermalUtils;
 import org.lineageos.settings.refreshrate.RefreshUtils;
+import org.lineageos.settings.dirac.MiSoundController;
 
 public class BootCompletedReceiver extends BroadcastReceiver {
     private static final boolean DEBUG = false;
@@ -60,6 +61,7 @@ public class BootCompletedReceiver extends BroadcastReceiver {
         // Data is now accessible (user has just unlocked).
         RefreshUtils.initialize(context);
         ThermalUtils.startService(context);
+        MiSoundController.restoreAsync(context);
 
         // Override HDR types to enable Dolby Vision
         final DisplayManager dm = context.getSystemService(DisplayManager.class);
