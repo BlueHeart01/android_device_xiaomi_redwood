@@ -26,19 +26,29 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 
 import org.lineageos.settings.refreshrate.RefreshActivity;
+import org.lineageos.settings.dirac.MiSoundActivity;
 
 public class TileEntryActivity extends Activity {
     private static final String TAG = "TileEntryActivity";
     private static final String REFRESH_TILE = "org.lineageos.settings.refreshrate.RefreshTileService";
+    private static final String MISOUND_TILE = "org.lineageos.settings.dirac.DiracTileService";
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        ComponentName sourceClass = getIntent().getParcelableExtra(Intent.EXTRA_COMPONENT_NAME);
+        ComponentName sourceClass = getIntent().getParcelableExtra(
+                Intent.EXTRA_COMPONENT_NAME, ComponentName.class);
+        if (sourceClass == null || !getPackageName().equals(sourceClass.getPackageName())) {
+            finish();
+            return;
+        }
         switch (sourceClass.getClassName()) {
             case REFRESH_TILE:
                 openActivitySafely(new Intent(this, RefreshActivity.class));
                 break;    
+            case MISOUND_TILE:
+                openActivitySafely(new Intent(this, MiSoundActivity.class));
+                break;
             default:
                 finish();
                 break;

@@ -51,4 +51,5 @@
     <string name="refresh_high">High (90Hz)</string>
     <string name="refresh_extreme">Extreme (120Hz)</string>
 
+    <string name="device_settings_app_name">Xiaomi Parts</string>
 </resources>
