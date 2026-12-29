@@ -42,5 +42,6 @@ TARGET_SUPPORTS_NEXT_GEN_ASSISTANT := true
 TARGET_SUPPORTS_OMX_SERVICE := false
 
 # Flags
+# Include MotoDolby/daxService for Dolby support.
 TARGET_INCLUDES_OEM_App := true
 TARGET_INCLUDES_DolbyVision := true
