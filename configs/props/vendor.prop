@@ -158,8 +158,8 @@ persist.vendor.fingerprint.sensor_location=1080|920|200|local:463094648085706176
 vendor.gatekeeper.disable_spu=true
 
 # Graphics
-debug.sf.enable_advanced_sf_phase_offset=1
-debug.sf.high_fps_early_gl_phase_offset_ns=-4000000
+debug.sf.enable_advanced_sf_phase_offset=0
+debug.sf.high_fps_early_gl_phase_offset_ns=-6500000
 debug.sf.high_fps_early_phase_offset_ns=-4000000
 debug.sf.high_fps_late_app_phase_offset_ns=1000000
 debug.sf.high_fps_late_sf_phase_offset_ns=-4000000
@@ -174,10 +174,8 @@ persist.sys.sf.disable_blurs=0
 persist.sys.sf.native_mode=268
 ro.hardware.egl=adreno
 ro.hardware.vulkan=adreno
-ro.launcher.blur.appLaunch=0
 ro.opengles.version=196610
 debug.renderengine.backend=skiaglthreaded
-ro.sf.blurs_are_expensive=1
 ro.surface_flinger.enable_frame_rate_override=true
 ro.surface_flinger.force_hwc_copy_for_virtual_displays=true
 ro.surface_flinger.game_default_frame_rate_override=60
