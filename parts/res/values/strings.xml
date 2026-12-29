@@ -67,14 +67,21 @@
     <string name="dirac_enable">Enable dirac</string>
     <string name="dirac_title">Dirac™ Sound</string>
     <string name="dirac_summary">Optimize audio quality</string>
+    <string name="dirac_output_title">Audio output</string>
+    <string name="dirac_output_headphone">Headphones / earphones</string>
+    <string name="dirac_output_speaker">Phone speaker</string>
+    <string name="dirac_speaker_profile_title">Speaker profile</string>
+    <string name="dirac_speaker_profile_dynamic">Dynamic</string>
+    <string name="dirac_speaker_profile_movie">Movie</string>
+    <string name="dirac_speaker_profile_music">Music</string>
+    <string name="dirac_speaker_profile_voice">Voice</string>
+    <string name="dirac_speaker_profile_warm">Warm</string>
     <string name="dirac_headset_title">Choose headphones type</string>
     <string name="dirac_preset_title">Choose a preset</string>
     <string name="dirac_hifi_enable_title">Enable Hi-fi</string>
     <string name="dirac_hifi_title">Hi-Fi</string>
     <string name="dirac_surround_title">3D Surround</string>
     <string name="dirac_surround_summary">Widen spatial soundstage on headphones</string>
-    <string name="dirac_loudness_title">Loudness boost (+1.5 dB)</string>
-    <string name="dirac_loudness_summary">Extra boost on top of Mi Dirac speaker enhancement</string>
     <string name="dirac_hifi_summary">Bypass headphone tuning for direct audio output</string>
 
     <!-- Dirac settings: Headset types -->

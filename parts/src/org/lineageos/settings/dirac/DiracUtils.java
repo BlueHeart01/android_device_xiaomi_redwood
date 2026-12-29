@@ -18,11 +18,8 @@ package org.lineageos.settings.dirac;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.media.AudioDeviceCallback;
-import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.audiofx.AudioEffect;
-import android.media.audiofx.LoudnessEnhancer;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
@@ -45,20 +42,39 @@ public class DiracUtils {
 
     private static final String TAG = "DiracUtils";
     private static final String PREF_ENABLE = "dirac_enable";
+    private static final String PREF_OUTPUT = "dirac_output_mode";
+    private static final String PREF_SPEAKER_PROFILE = "dirac_speaker_profile";
     private static final String PREF_HEADSET = "dirac_headset_pref";
     private static final String PREF_HIFI = "dirac_hifi_pref";
     private static final String PREF_PRESET = "dirac_preset_pref";
     private static final String PREF_SCENE = "scenario_selection";
     private static final String PREF_SURROUND = "dirac_surround_pref";
-    private static final String PREF_LOUDNESS = "dirac_loudness_pref";
     private static final String PREF_TUNING_VERSION = "dirac_tuning_version";
     private static final int TUNING_VERSION = 3;
     private static final String DEFAULT_PRESET = "0,1,1.5,-1,-1.5,1,1.5,-0.5,1,2";
-    // Automatic speaker loudness boost while Mi Dirac is active (protected by soft limiter + amp ACF)
-    private static final int SPEAKER_GAIN_MB = 220;
-    // Extra manual loudness boost (1.5 dB); combined speaker ceiling capped at 3.2 dB
-    private static final int LOUDNESS_GAIN_MB = 150;
-    private static final int SPEAKER_EXTRA_LOUDNESS_MB = 100;
+
+    private static final int OUTPUT_HEADPHONE = 0;
+    private static final int OUTPUT_SPEAKER = 1;
+
+    // Phone-speaker curves tuned for the POCO X5 Pro 5G speaker (usable range
+    // ~125 Hz-16 kHz, negligible 20-80 Hz output, weak 100-315 Hz, strong
+    // 1-2 kHz, loudest 3.15-4 kHz, gentle 8-16 kHz roll-off) while keeping the
+    // character of Xiaomi 15 Ultra (xuanyuan) Mi Sound speaker profiles:
+    // Dynamic/Movie/Music use balanced IEQ, Voice uses detailed IEQ, Warm uses
+    // warm IEQ. Sub-bass is cut to free amplifier headroom; 125/250 Hz add
+    // gentle warmth, 2 kHz fills the measured dip, 4 kHz tames harshness and
+    // 16 kHz adds a little air. Gains stay conservative to avoid limiter
+    // pumping or back-panel buzz.
+    // Bands: 31, 62, 125, 250, 500, 1k, 2k, 4k, 8k, 16k Hz.
+    private static final String[] SPEAKER_EQ = {
+        "-3.0,-2.0,2.0,2.0,0.5,0.5,1.5,-1.5,0.0,1.0",   // 0 Dynamic (balanced IEQ + portrait)
+        "-3.0,-2.0,2.0,2.0,1.0,1.0,2.0,-1.5,0.5,1.0",   // 1 Movie (dialogue enhancer + virtualizer)
+        "-3.0,-2.0,2.5,2.5,0.5,0.5,1.5,-2.0,0.0,1.5",   // 2 Music (balanced IEQ, fuller warmth)
+        "-4.0,-3.0,2.0,2.0,1.0,1.5,2.0,-2.5,0.0,0.5",   // 3 Voice (detailed IEQ + dialogue boost)
+        "-2.0,-1.0,3.0,3.0,1.0,0.0,1.0,-2.0,-0.5,0.0"   // 4 Warm (warm IEQ)
+    };
+    // Scenario: 1 music, 2 video/movie, 3 voice, 4 smart/intelligent.
+    private static final int[] SPEAKER_SCENE = {4, 2, 1, 3, 4};
 
     private static final UUID EFFECT_TYPE_DOLBY =
             UUID.fromString("9d4921da-8225-4f29-aefa-39537a04bcaa");
@@ -79,33 +95,12 @@ public class DiracUtils {
 
     private DiracSound mDiracSound;
     private AudioEffect mDolbyWatcher;
-    private LoudnessEnhancer mLoudness;
     private boolean mServerDown;
     private boolean mCallbacksRegistered;
 
     private interface EffectOp {
         void run(DiracSound fx) throws Exception;
     }
-
-    private final AudioDeviceCallback mDeviceCallback = new AudioDeviceCallback() {
-        @Override
-        public void onAudioDevicesAdded(AudioDeviceInfo[] addedDevices) {
-            mWorker.post(() -> {
-                synchronized (DiracUtils.this) {
-                    updateLoudnessLocked(isDiracEnabled());
-                }
-            });
-        }
-
-        @Override
-        public void onAudioDevicesRemoved(AudioDeviceInfo[] removedDevices) {
-            mWorker.post(() -> {
-                synchronized (DiracUtils.this) {
-                    updateLoudnessLocked(isDiracEnabled());
-                }
-            });
-        }
-    };
 
     private final AudioManager.AudioServerStateCallback mServerCallback =
             new AudioManager.AudioServerStateCallback() {
@@ -115,7 +110,6 @@ public class DiracUtils {
                         mServerDown = true;
                         releaseEffect();
                         releaseDolbyWatcher();
-                        releaseLoudness();
                     }
                 }
 
@@ -127,10 +121,6 @@ public class DiracUtils {
                     watchDolby();
                     if (isDiracEnabled() && !isDolbyEnabled()) {
                         applyState(true);
-                    } else {
-                        synchronized (DiracUtils.this) {
-                            updateLoudnessLocked(isDiracEnabled());
-                        }
                     }
                 }
             };
@@ -174,6 +164,14 @@ public class DiracUtils {
 
     private SharedPreferences prefs() {
         return PreferenceManager.getDefaultSharedPreferences(mContext);
+    }
+
+    private static int parseInt(String value, int fallback) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 
     /** Checks whether libmisoundfx is registered without instantiating it. */
@@ -253,7 +251,6 @@ public class DiracUtils {
         }
         try {
             mAudioManager.setAudioServerStateCallback(mWorker::post, mServerCallback);
-            mAudioManager.registerAudioDeviceCallback(mDeviceCallback, mWorker);
             mCallbacksRegistered = true;
         } catch (RuntimeException e) {
             Log.w(TAG, "Cannot register audio callbacks", e);
@@ -291,10 +288,7 @@ public class DiracUtils {
             Log.i(TAG, "Dolby enabled; yielding Mi Dirac cleanly");
             prefs().edit().putBoolean(PREF_ENABLE, false).apply();
             applyDisableLocked();
-            updateLoudnessLocked(false);
             notifyStateChanged();
-        } else {
-            updateLoudnessLocked(isDiracEnabled());
         }
     }
 
@@ -371,7 +365,6 @@ public class DiracUtils {
                 || "0,0.5,0.5,-1.5,-2,0.5,1,-1,0.5,1.5".equals(savedPreset)) {
             editor.putString(PREF_PRESET, DEFAULT_PRESET);
         }
-        editor.putBoolean(PREF_LOUDNESS, false);
         editor.putInt(PREF_TUNING_VERSION, TUNING_VERSION);
         editor.apply();
     }
@@ -389,6 +382,10 @@ public class DiracUtils {
                     Log.w(TAG, "Invalid EQ gain at band " + band + ": " + level[band], e);
                 }
             }
+            if (Float.isNaN(gain) || Float.isInfinite(gain)) {
+                gain = 0f;
+            }
+            gain = Math.max(-DiracSound.EQ_MAX_DB, Math.min(DiracSound.EQ_MAX_DB, gain));
             fx.setLevel(band, gain);
         }
     }
@@ -419,13 +416,39 @@ public class DiracUtils {
         }
     }
 
-    // Push every saved setting into the effect (it starts at defaults).
+    private int speakerIndex() {
+        return parseInt(prefs().getString(PREF_SPEAKER_PROFILE, "0"), 0);
+    }
+
+    private void applySpeakerProfile(DiracSound fx, int index) {
+        int idx = Math.max(0, Math.min(index, SPEAKER_EQ.length - 1));
+        applyLevels(fx, SPEAKER_EQ[idx]);
+        applyScenarioParams(fx, SPEAKER_SCENE[idx], false);
+        fx.setMusic(1);
+    }
+
+    public int getOutputMode() {
+        int mode = parseInt(prefs().getString(PREF_OUTPUT, "0"), OUTPUT_HEADPHONE);
+        return mode == OUTPUT_SPEAKER ? OUTPUT_SPEAKER : OUTPUT_HEADPHONE;
+    }
+
+    // Push every saved setting for the active output into the effect (it starts at defaults).
     private void applySavedSettings(DiracSound fx) {
         SharedPreferences p = prefs();
-        int scene = Integer.parseInt(p.getString(PREF_SCENE, "4"));
+        if (getOutputMode() == OUTPUT_SPEAKER) {
+            // HiFi and 3D surround are headphone features; keep them off for the speaker.
+            if (mAudioManager != null) {
+                mAudioManager.setParameters("hifi_mode=false");
+            }
+            fx.setHifiMode(0);
+            applySpeakerProfile(fx, speakerIndex());
+            return;
+        }
+
+        int scene = parseInt(p.getString(PREF_SCENE, "4"), 4);
         boolean surround = p.getBoolean(PREF_SURROUND, false);
         boolean hifi = p.getBoolean(PREF_HIFI, false);
-        fx.setHeadsetType(Integer.parseInt(p.getString(PREF_HEADSET, "0")));
+        fx.setHeadsetType(parseInt(p.getString(PREF_HEADSET, "0"), 0));
         applyLevels(fx, p.getString(PREF_PRESET, DEFAULT_PRESET));
         applyScenarioParams(fx, scene, surround);
         if (mAudioManager != null) {
@@ -446,7 +469,6 @@ public class DiracUtils {
                     prefs().edit().putBoolean(PREF_ENABLE, false).apply();
                     synchronized (DiracUtils.this) {
                         releaseEffect();
-                        updateLoudnessLocked(false);
                     }
                 } else {
                     applyState(true);
@@ -455,7 +477,6 @@ public class DiracUtils {
                 synchronized (DiracUtils.this) {
                     // Never hold libmisoundfx open while Dirac is off or Dolby is active.
                     releaseEffect();
-                    updateLoudnessLocked(false);
                 }
             }
             notifyStateChanged();
@@ -487,11 +508,9 @@ public class DiracUtils {
         migrateLegacyPrefsIfNeeded();
         if (!enable) {
             applyDisableLocked();
-            updateLoudnessLocked(false);
             return true;
         }
         if (!isDiracSupported()) {
-            updateLoudnessLocked(false);
             return false;
         }
         try {
@@ -500,12 +519,10 @@ public class DiracUtils {
             fx.setEnabled(true);
             fx.setMusic(1);
             applySavedSettings(fx);
-            updateLoudnessLocked(true);
             return true;
         } catch (Exception e) {
             Log.w(TAG, "Failed to apply Dirac state", e);
             releaseEffect();
-            updateLoudnessLocked(false);
             return false;
         }
     }
@@ -523,6 +540,23 @@ public class DiracUtils {
     // The saved switch is the source of truth, not an effect read-back.
     public boolean isDiracEnabled() {
         return prefs().getBoolean(PREF_ENABLE, false);
+    }
+
+    /** Switch between phone speaker and headphones. Call from a worker thread. */
+    public void setOutputMode(int mode) {
+        final int output = mode == OUTPUT_SPEAKER ? OUTPUT_SPEAKER : OUTPUT_HEADPHONE;
+        prefs().edit().putString(PREF_OUTPUT, String.valueOf(output)).apply();
+        if (isDiracEnabled()) {
+            guarded(this::applySavedSettings);
+        }
+    }
+
+    public void setSpeakerProfile(int index) {
+        final int idx = Math.max(0, Math.min(index, SPEAKER_EQ.length - 1));
+        prefs().edit().putString(PREF_SPEAKER_PROFILE, String.valueOf(idx)).apply();
+        if (isDiracEnabled() && getOutputMode() == OUTPUT_SPEAKER) {
+            guarded(fx -> applySpeakerProfile(fx, idx));
+        }
     }
 
     public void setLevel(String preset) {
@@ -548,92 +582,5 @@ public class DiracUtils {
 
     public void setSurroundEnabled(boolean enabled) {
         guarded(fx -> fx.set3dSurround(enabled));
-    }
-
-    public synchronized void setLoudness(boolean enable) {
-        prefs().edit().putBoolean(PREF_LOUDNESS, enable).apply();
-        updateLoudnessLocked(isDiracEnabled());
-    }
-
-    private boolean isSpeakerRouteActive() {
-        if (mAudioManager == null) {
-            return false;
-        }
-        AudioDeviceInfo[] devices = mAudioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
-        for (AudioDeviceInfo dev : devices) {
-            switch (dev.getType()) {
-                case AudioDeviceInfo.TYPE_WIRED_HEADSET:
-                case AudioDeviceInfo.TYPE_WIRED_HEADPHONES:
-                case AudioDeviceInfo.TYPE_LINE_ANALOG:
-                case AudioDeviceInfo.TYPE_LINE_DIGITAL:
-                case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP:
-                case AudioDeviceInfo.TYPE_HDMI:
-                case AudioDeviceInfo.TYPE_HDMI_ARC:
-                case AudioDeviceInfo.TYPE_HDMI_EARC:
-                case AudioDeviceInfo.TYPE_USB_DEVICE:
-                case AudioDeviceInfo.TYPE_USB_ACCESSORY:
-                case AudioDeviceInfo.TYPE_USB_HEADSET:
-                case AudioDeviceInfo.TYPE_AUX_LINE:
-                case AudioDeviceInfo.TYPE_HEARING_AID:
-                case AudioDeviceInfo.TYPE_BLE_HEADSET:
-                case AudioDeviceInfo.TYPE_BLE_SPEAKER:
-                case AudioDeviceInfo.TYPE_BLE_BROADCAST:
-                    return false;
-                default:
-                    break;
-            }
-        }
-        return true;
-    }
-
-    private synchronized void releaseLoudness() {
-        if (mLoudness != null) {
-            try {
-                mLoudness.release();
-            } catch (Exception ignored) {
-            }
-            mLoudness = null;
-        }
-    }
-
-    private synchronized void updateLoudnessLocked(boolean diracActive) {
-        if (mServerDown) {
-            releaseLoudness();
-            return;
-        }
-        boolean dolbyOn = isDolbyEnabled();
-        boolean manualLoudness = prefs().getBoolean(PREF_LOUDNESS, false);
-
-        int targetGainMb = 0;
-        if (!dolbyOn) {
-            if (diracActive && isSpeakerRouteActive()) {
-                targetGainMb = SPEAKER_GAIN_MB + (manualLoudness ? SPEAKER_EXTRA_LOUDNESS_MB : 0);
-            } else if (manualLoudness) {
-                targetGainMb = LOUDNESS_GAIN_MB;
-            }
-        }
-
-        if (targetGainMb <= 0) {
-            if (mLoudness != null) {
-                try {
-                    mLoudness.setTargetGain(0);
-                    mLoudness.setEnabled(false);
-                } catch (Exception ignored) {
-                }
-                releaseLoudness();
-            }
-            return;
-        }
-
-        try {
-            if (mLoudness == null) {
-                mLoudness = new LoudnessEnhancer(0);
-            }
-            mLoudness.setTargetGain(targetGainMb);
-            mLoudness.setEnabled(true);
-        } catch (Exception e) {
-            Log.w(TAG, "Loudness enhancer unavailable", e);
-            releaseLoudness();
-        }
     }
 }

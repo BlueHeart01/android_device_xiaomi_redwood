@@ -37,22 +37,27 @@ public class DiracSettingsFragment extends PreferenceFragment implements
 
     private static final String TAG = "DiracSettingsFragment";
     private static final String PREF_ENABLE = "dirac_enable";
+    private static final String PREF_OUTPUT = "dirac_output_mode";
+    private static final String PREF_SPEAKER_PROFILE = "dirac_speaker_profile";
     private static final String PREF_HEADSET = "dirac_headset_pref";
     private static final String PREF_HIFI = "dirac_hifi_pref";
+    private static final String PREF_HIFI_CATEGORY = "dirac_hifi";
     private static final String PREF_PRESET = "dirac_preset_pref";
     private static final String PREF_SCENE = "scenario_selection";
     private static final String PREF_SURROUND = "dirac_surround_pref";
-    private static final String PREF_LOUDNESS = "dirac_loudness_pref";
+    private static final int OUTPUT_SPEAKER = 1;
     // Scene linked to each preset: Xiaomi 15 Ultra, Music, Movie, Vocal, Speaker, Balanced
     private static final int[] PRESET_SCENES = {4, 1, 2, 3, 4, 4};
 
     private MainSwitchPreference mSwitchBar;
 
+    private ListPreference mOutputMode;
+    private ListPreference mSpeakerProfile;
     private ListPreference mHeadsetType;
     private ListPreference mPreset;
+    private Preference mHifiCategory;
     private SwitchPreference mSurround;
     private SwitchPreference mHifi;
-    private SwitchPreference mLoudness;
     private ListPreference mScenes;
     private DiracUtils mDiracUtils;
     private boolean mSupported;
@@ -60,6 +65,14 @@ public class DiracSettingsFragment extends PreferenceFragment implements
     // True while we change the main switch from code, so it is not
     // treated as a user toggle.
     private boolean mIgnoreSwitch;
+
+    private static int parseInt(String value, int fallback) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
@@ -77,18 +90,21 @@ public class DiracSettingsFragment extends PreferenceFragment implements
         // Find every preference first, so nothing is null when a
         // listener fires.
         mSwitchBar = (MainSwitchPreference) findPreference(PREF_ENABLE);
+        mOutputMode = (ListPreference) findPreference(PREF_OUTPUT);
+        mSpeakerProfile = (ListPreference) findPreference(PREF_SPEAKER_PROFILE);
         mHeadsetType = (ListPreference) findPreference(PREF_HEADSET);
         mPreset = (ListPreference) findPreference(PREF_PRESET);
+        mHifiCategory = findPreference(PREF_HIFI_CATEGORY);
         mSurround = (SwitchPreference) findPreference(PREF_SURROUND);
         mHifi = (SwitchPreference) findPreference(PREF_HIFI);
-        mLoudness = (SwitchPreference) findPreference(PREF_LOUDNESS);
         mScenes = (ListPreference) findPreference(PREF_SCENE);
 
+        mOutputMode.setOnPreferenceChangeListener(this);
+        mSpeakerProfile.setOnPreferenceChangeListener(this);
         mHeadsetType.setOnPreferenceChangeListener(this);
         mPreset.setOnPreferenceChangeListener(this);
         mSurround.setOnPreferenceChangeListener(this);
         mHifi.setOnPreferenceChangeListener(this);
-        mLoudness.setOnPreferenceChangeListener(this);
         mScenes.setOnPreferenceChangeListener(this);
 
         if (!mSupported) {
@@ -130,9 +146,10 @@ public class DiracSettingsFragment extends PreferenceFragment implements
         if (mDiracUtils != null && getActivity() != null) {
             android.content.SharedPreferences p =
                     androidx.preference.PreferenceManager.getDefaultSharedPreferences(getActivity());
+            mOutputMode.setValue(p.getString(PREF_OUTPUT, "0"));
+            mSpeakerProfile.setValue(p.getString(PREF_SPEAKER_PROFILE, "0"));
             mHifi.setChecked(p.getBoolean(PREF_HIFI, false));
             mSurround.setChecked(p.getBoolean(PREF_SURROUND, false));
-            mLoudness.setChecked(p.getBoolean(PREF_LOUDNESS, false));
             mScenes.setValue(p.getString(PREF_SCENE, "4"));
             mPreset.setValue(p.getString(PREF_PRESET, "0,1,1.5,-1,-1.5,1,1.5,-0.5,1,2"));
             mHeadsetType.setValue(p.getString(PREF_HEADSET, "0"));
@@ -140,14 +157,36 @@ public class DiracSettingsFragment extends PreferenceFragment implements
         setSwitchSilently(enhancerEnabled);
     }
 
+    private int currentOutput() {
+        return parseInt(mOutputMode.getValue(), 0);
+    }
+
     private void updateDependents(boolean enabled) {
-        boolean active = mSupported && enabled;
-        boolean hifi = mHifi.isChecked();
-        mHifi.setEnabled(active);
-        mScenes.setEnabled(active);
-        mHeadsetType.setEnabled(active && !hifi);
-        mPreset.setEnabled(active && !hifi);
-        mSurround.setEnabled(active && !hifi);
+        updateDependents(enabled, currentOutput());
+    }
+
+    private void updateDependents(boolean enabled, int output) {
+        final boolean active = mSupported && enabled;
+        final boolean speaker = output == OUTPUT_SPEAKER;
+        final boolean hifi = mHifi.isChecked();
+
+        mOutputMode.setEnabled(active);
+        mSpeakerProfile.setVisible(speaker);
+        mSpeakerProfile.setEnabled(active && speaker);
+
+        // Headphone-only controls are hidden while the phone speaker is active.
+        final boolean showHeadphone = !speaker;
+        mHifiCategory.setVisible(showHeadphone);
+        mScenes.setVisible(showHeadphone);
+        mHeadsetType.setVisible(showHeadphone);
+        mPreset.setVisible(showHeadphone);
+        mSurround.setVisible(showHeadphone);
+
+        mHifi.setEnabled(active && showHeadphone);
+        mScenes.setEnabled(active && showHeadphone);
+        mSurround.setEnabled(active && showHeadphone && !hifi);
+        mHeadsetType.setEnabled(active && showHeadphone && !hifi);
+        mPreset.setEnabled(active && showHeadphone && !hifi);
     }
 
     private void setSwitchSilently(boolean checked) {
@@ -160,17 +199,28 @@ public class DiracSettingsFragment extends PreferenceFragment implements
     @Override
     public boolean onPreferenceChange(Preference preference, Object newValue) {
         final DiracUtils utils = mDiracUtils;
-        if (utils == null) return false;
+        if (utils == null || !mSupported) return false;
         switch (preference.getKey()) {
+            case PREF_OUTPUT: {
+                final int output = parseInt(newValue.toString(), 0);
+                utils.runAsync(() -> utils.setOutputMode(output));
+                updateDependents(utils.isDiracEnabled(), output);
+                return true;
+            }
+            case PREF_SPEAKER_PROFILE: {
+                final int profile = parseInt(newValue.toString(), 0);
+                utils.runAsync(() -> utils.setSpeakerProfile(profile));
+                return true;
+            }
             case PREF_HEADSET: {
-                final int type = Integer.parseInt(newValue.toString());
+                final int type = parseInt(newValue.toString(), 0);
                 utils.runAsync(() -> utils.setHeadsetType(type));
                 return true;
             }
             case PREF_HIFI: {
                 final boolean on = (Boolean) newValue;
                 utils.runAsync(() -> utils.setHifiMode(on ? 1 : 0));
-                if (utils.isDiracEnabled()) {
+                if (utils.isDiracEnabled() && currentOutput() != OUTPUT_SPEAKER) {
                     mHeadsetType.setEnabled(!on);
                     mPreset.setEnabled(!on);
                     mSurround.setEnabled(!on);
@@ -194,18 +244,13 @@ public class DiracSettingsFragment extends PreferenceFragment implements
                 return true;
             }
             case PREF_SCENE: {
-                final int scene = Integer.parseInt(newValue.toString());
+                final int scene = parseInt(newValue.toString(), 4);
                 utils.runAsync(() -> utils.setScenario(scene));
                 return true;
             }
             case PREF_SURROUND: {
                 final boolean on = (Boolean) newValue;
                 utils.runAsync(() -> utils.setSurroundEnabled(on));
-                return true;
-            }
-            case PREF_LOUDNESS: {
-                final boolean on = (Boolean) newValue;
-                utils.runAsync(() -> utils.setLoudness(on));
                 return true;
             }
             default:
