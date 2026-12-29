@@ -34,24 +34,18 @@ function configure_zram_parameters() {
 	MemTotalStr=`cat /proc/meminfo | grep MemTotal`
 	MemTotal=${MemTotalStr:16:8}
 
-	# Zram disk - 75% for Go and < 2GB devices .
-	# For >2GB Non-Go devices, size = 50% of RAM size. Limit the size to 4GB.
-	# And enable lz4 zram compression for Go targets.
-
+	# Zram disk - 75% of RAM, limited to 4GB. lz4 packs about 3:1 here, and
+	# half of a 6GB phone ran 80% full under normal use.
 	let RamSizeGB="( $MemTotal / 1048576 ) + 1"
 	diskSizeUnit=M
-	if [ $RamSizeGB -le 2 ]; then
-		let zRamSizeMB="( $RamSizeGB * 1024 ) * 3 / 4"
-	else
-		let zRamSizeMB="( $RamSizeGB * 1024 ) / 2"
-	fi
+	let zRamSizeMB="( $RamSizeGB * 1024 ) * 3 / 4"
 
 	# use MB avoid 32 bit overflow
 	if [ $zRamSizeMB -gt 4096 ]; then
 		let zRamSizeMB=4096
 	fi
 
-	echo lz4kd > /sys/block/zram0/comp_algorithm
+	echo lz4 > /sys/block/zram0/comp_algorithm
 
 	if [ -f /sys/block/zram0/disksize ]; then
 		if [ -f /sys/block/zram0/use_dedup ]; then
@@ -112,7 +106,9 @@ function configure_memory_parameters() {
 
 	configure_zram_parameters
 	configure_read_ahead_kb_values
-	echo 60 > /proc/sys/vm/swappiness
+	# Prefer reclaiming anon into zram over dropping file pages, so app code
+	# and libraries stay cached. Reading them back from UFS blocks UI threads.
+	echo 160 > /proc/sys/vm/swappiness
 
 	# GKI has no extra_free_kbytes, so wsf is what wakes kswapd early.
 	# 1 left only an 8 MB gap and app launches fell into direct reclaim.
