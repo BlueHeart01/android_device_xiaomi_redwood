@@ -75,10 +75,10 @@ on property:sys.boot_completed=1
     # EAS puts latency sensitive tasks on idle CPUs instead of packing them
     # with others, so the foreground app gets a core right away
     write /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 1
-    # Background work never needs more than half of a CPU's top frequency;
-    # left unclamped it ran the cores up with nobody using the phone
-    write /dev/cpuctl/background/cpu.uclamp.max 50
-    write /dev/cpuctl/system-background/cpu.uclamp.max 50
+    # Background and system-background only run on the little cores (max
+    # capacity ~397/1024), so cap them at 20 (~1.2 GHz) and 25 (~1.5 GHz).
+    write /dev/cpuctl/background/cpu.uclamp.max 20
+    write /dev/cpuctl/system-background/cpu.uclamp.max 25
 
     start kernel-post-boot
 
