@@ -28,6 +28,6 @@ PRODUCT_BUILD_PROP_OVERRIDES += \
     DeviceProduct=$(PRODUCT_SYSTEM_NAME)
 
 # Flags
-# Include MotoDolby/daxService alongside XiaomiParts MiSound (mutually exclusive at runtime).
+# Include MotoDolby/daxService for Dolby support.
 TARGET_INCLUDES_OEM_App := true
 TARGET_INCLUDES_DolbyVision := true
