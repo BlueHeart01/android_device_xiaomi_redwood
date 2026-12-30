@@ -25,6 +25,11 @@
     default that should be overridden by device-specific overlays. -->
     <dimen name="physical_power_button_center_screen_location_y">1030px</dimen>
 
-    <!-- Reduce the notification shade blur radius to cut GPU cost at 120 Hz -->
-    <dimen name="max_shade_window_blur_radius">30dp</dimen>
+    <!-- The PiP shadow forces SurfaceFlinger to GPU-compose the PiP task, which drags
+         protected (DRM) video into protected-context GPU composition on every frame. -->
+    <dimen name="pip_shadow_radius">0dp</dimen>
+
+    <!-- Blur behind the open shade. SystemUI keeps animating it while the shade is open, so
+         every frame is a GPU blur pass; 10dp keeps a light frosted look while cutting GPU load. -->
+    <dimen name="max_shade_window_blur_radius">10dp</dimen>
 </resources>
