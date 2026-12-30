@@ -503,6 +503,11 @@
         M 0,0 H -28 V 94 H 28 V 0 H 0 Z
     </string>
 
+    <!-- Cached apps kept when activity_manager's max_cached_processes isn't
+         set. The framework default of 1024 is effectively no limit, and 6 GB
+         with zram can't hold that many without swapping them in and out -->
+    <integer name="config_customizedMaxCachedProcesses">32</integer>
+
     <!-- The default peak refresh rate for a given device. Change this value if you want to allow
          for higher refresh rates to be automatically used out of the box -->
     <integer name="config_defaultRefreshRate">120</integer>
@@ -550,6 +555,12 @@
 
     <!-- Should the pinner service pin the Home application? -->
     <bool name="config_pinnerHomeApp">true</bool>
+
+    <!-- Don't keep the 80-90 MB MIUI Camera locked in RAM -->
+    <bool name="config_pinnerCameraApp">false</bool>
+
+    <!-- Allow AOSP Low Power Standby to restrict idle background wakelocks and network -->
+    <bool name="config_lowPowerStandbySupported">true</bool>
 
     <!-- Enable doze mode
          ComponentName of a dream to show whenever the system would otherwise have gone to sleep. -->
