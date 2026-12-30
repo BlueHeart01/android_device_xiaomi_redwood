@@ -227,6 +227,7 @@ ro.vendor.se.type=eSE,HCE,UICC
 # Perf
 ro.vendor.extension_library=libqti-perfd-client.so
 ro.vendor.perf.scroll_opt=true
+ro.vendor.qspm.enable=false
 # There is no display idle_state node, so the power HAL held the touch boost
 # for a flat 1.4 s after every input event, a single tap included. Input
 # sends a new INTERACTION boost at most every 100 ms while a finger moves,

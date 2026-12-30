@@ -5,3 +5,6 @@ type powerhal_vendor_data_file, file_type, data_file_type;
 
 # Thermal HAL
 type thermal_link_device, dev_type;
+
+# sched_boost from the CASS module, set by the perf HAL
+type vendor_proc_sched_boost, fs_type, proc_type;

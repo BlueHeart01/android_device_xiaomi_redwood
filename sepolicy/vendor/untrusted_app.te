@@ -17,3 +17,10 @@ allowxperm untrusted_app apk_data_file:file ioctl {
   FS_IOC_SETFLAGS
   FS_IOC_GETFLAGS
 };
+
+# Silence direct GPU/battery sysfs polling from monitor apps (such as Kernel
+# Managers that read via root instead), which otherwise floods the audit log.
+dontaudit untrusted_app_all vendor_sysfs_kgsl:dir search;
+dontaudit untrusted_app_all vendor_sysfs_kgsl:{ file lnk_file } read;
+dontaudit untrusted_app_all vendor_sysfs_battery_supply:dir search;
+dontaudit untrusted_app_all vendor_sysfs_battery_supply:file read;

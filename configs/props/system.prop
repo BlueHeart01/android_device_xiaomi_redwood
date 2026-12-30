@@ -56,7 +56,10 @@ persist.vendor.vonr_setting_support=1
 debug.cpurend.vsync=false
 
 # Satellite: redwood has no satellite modem, so drop the logs of the
-# per-service-state satellite checks
+# per-service-state satellite checks and link bandwidth polls
+log.tag.NtnCapabilityResolver=S
+log.tag.QtiLinkBandwidthEstimator-0=W
+log.tag.QtiLinkBandwidthEstimator-1=W
 log.tag.SatelliteController=S
 log.tag.SatelliteTileStateReceiver=S
 log.tag.TelephonyConfigUpdateInstallReceiver=S
