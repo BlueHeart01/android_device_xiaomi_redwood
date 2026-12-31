@@ -62,10 +62,14 @@ public class RefreshTileService extends TileService {
             return 0;
         }
         int highestIndex = availableRates.size() - 1;
-        float defaultRate = availableRates.get(highestIndex);
+        boolean isMin = KEY_MIN_REFRESH_RATE.equals(key);
+        float defaultRate = isMin ? availableRates.get(0) : availableRates.get(highestIndex);
         float rate = Settings.System.getFloat(context.getContentResolver(), key, defaultRate);
+        if (isMin && rate <= 0f) {
+            return 0;
+        }
         int active = availableRates.indexOf((int) Math.round(rate));
-        return active >= 0 ? active : highestIndex;
+        return active >= 0 ? active : (isMin ? 0 : highestIndex);
     }
 
     private void syncFromSettings() {
@@ -80,7 +84,13 @@ public class RefreshTileService extends TileService {
         if (availableRates.isEmpty()) {
             return;
         }
-        int next = (activeRateMax + 1) % availableRates.size();
+        int highestIndex = availableRates.size() - 1;
+        if (activeRateMin == activeRateMax && activeRateMax == highestIndex && highestIndex > 0) {
+            Settings.System.putFloat(context.getContentResolver(), KEY_MIN_REFRESH_RATE, availableRates.get(0));
+            Settings.System.putFloat(context.getContentResolver(), KEY_PEAK_REFRESH_RATE, availableRates.get(highestIndex));
+            return;
+        }
+        int next = (activeRateMin != activeRateMax) ? 0 : (activeRateMax + 1) % availableRates.size();
         float rate = availableRates.get(next);
         Settings.System.putFloat(context.getContentResolver(), KEY_MIN_REFRESH_RATE, rate);
         Settings.System.putFloat(context.getContentResolver(), KEY_PEAK_REFRESH_RATE, rate);

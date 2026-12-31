@@ -29,7 +29,7 @@ public final class RefreshUtils {
 
     private static final String REFRESH_CONTROL = "refresh_control";
     private static final String REFRESH_SERVICE = "refresh_service";
-    private static final String REFRESH_DEFAULTS_MIGRATED_V2 = "refresh_defaults_migrated_v2";
+    private static final String REFRESH_DEFAULTS_MIGRATED_V3 = "refresh_defaults_migrated_v3";
 
     private static final String KEY_DEFAULT_PEAK_REFRESH_RATE = "default_peak_refresh_rate";
     private static final String KEY_DEFAULT_MIN_REFRESH_RATE = "default_min_refresh_rate";
@@ -43,7 +43,7 @@ public final class RefreshUtils {
     protected static final int STATE_EXTREME = 3;
 
     private static final float REFRESH_STATE_DEFAULT_PEAK = 120f;
-    private static final float REFRESH_STATE_DEFAULT_MIN = 120f;
+    private static final float REFRESH_STATE_DEFAULT_MIN = 60f;
     private static final float REFRESH_STATE_MEDIUM = 60f;
     private static final float REFRESH_STATE_HIGH = 90f;
     private static final float REFRESH_STATE_EXTREME = 120f;
@@ -68,14 +68,13 @@ public final class RefreshUtils {
         float peak = Settings.System.getFloat(resolver, KEY_PEAK_REFRESH_RATE, REFRESH_STATE_DEFAULT_PEAK);
         float min = Settings.System.getFloat(resolver, KEY_MIN_REFRESH_RATE, REFRESH_STATE_DEFAULT_MIN);
 
-        if (!prefs.getBoolean(REFRESH_DEFAULTS_MIGRATED_V2, false)) {
-            // Earlier builds pinned both rates to 120 Hz, and the previous
-            // update changed the default to an adaptive 60-120 Hz range.
-            // Return both historical defaults to 120 Hz once, without
-            // overriding custom ranges selected by the user.
-            boolean legacyDefault = (min == REFRESH_STATE_DEFAULT_PEAK && peak == REFRESH_STATE_DEFAULT_PEAK)
-                    || (min == 60f && peak == REFRESH_STATE_DEFAULT_PEAK);
-            if (legacyDefault) {
+        if (!prefs.getBoolean(REFRESH_DEFAULTS_MIGRATED_V3, false)) {
+            // Earlier builds pinned both rates to 120 Hz, preventing idle/video
+            // step-downs. Return the default to adaptive 60-120 Hz once without
+            // overriding lower custom limits selected by the user.
+            boolean lockedDefault = min <= 0f
+                    || (min == REFRESH_STATE_DEFAULT_PEAK && peak == REFRESH_STATE_DEFAULT_PEAK);
+            if (lockedDefault) {
                 peak = REFRESH_STATE_DEFAULT_PEAK;
                 min = REFRESH_STATE_DEFAULT_MIN;
                 Settings.System.putFloat(resolver, KEY_PEAK_REFRESH_RATE, peak);
@@ -88,7 +87,7 @@ public final class RefreshUtils {
             if (min > peak)
                 min = peak;
             prefs.edit()
-                    .putBoolean(REFRESH_DEFAULTS_MIGRATED_V2, true)
+                    .putBoolean(REFRESH_DEFAULTS_MIGRATED_V3, true)
                     .putFloat(KEY_DEFAULT_PEAK_REFRESH_RATE, peak)
                     .putFloat(KEY_DEFAULT_MIN_REFRESH_RATE, min)
                     .apply();
