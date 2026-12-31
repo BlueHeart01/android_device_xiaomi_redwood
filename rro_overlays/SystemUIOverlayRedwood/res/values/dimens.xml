@@ -30,6 +30,7 @@
     <dimen name="pip_shadow_radius">0dp</dimen>
 
     <!-- Blur behind the open shade. SystemUI keeps animating it while the shade is open, so
-         every frame is a GPU blur pass; 10dp keeps a light frosted look while cutting GPU load. -->
-    <dimen name="max_shade_window_blur_radius">10dp</dimen>
+         every frame is a GPU blur pass; 17dp (half of the 34dp default) keeps a clean frosted
+         look while cutting GPU load. -->
+    <dimen name="max_shade_window_blur_radius">17dp</dimen>
 </resources>
