@@ -63,5 +63,18 @@
     <string name="charge_safety_low_level">Battery level is too low (%1$d%%)</string>
     <string name="charge_safety_ok">Safety checks passed</string>
 
+    <!-- Low power standby -->
+    <string name="low_power_standby_title">Low power standby</string>
+    <string name="low_power_standby_summary">Restrict background app wake locks and network access while idle</string>
+    <string name="low_power_standby_enable_title">Enable low power standby</string>
+    <string name="low_power_standby_enable_summary">While the phone is idle, stop background apps from holding it awake or using the network. Messages pushed through Google Play services still arrive.</string>
+    <string name="low_power_standby_maintenance_title">Keep active during maintenance</string>
+    <string name="low_power_standby_maintenance_summary">Keep wakelock and network restrictions applied even during Doze maintenance windows</string>
+    <string name="low_power_standby_unavailable">Low power standby is not available on this device</string>
+    <string name="low_power_standby_info">Foreground apps, active calls, and Google Play services push notifications remain exempt while low power standby is active.</string>
+    <string name="low_power_standby_on">On</string>
+    <string name="low_power_standby_off">Off</string>
+    <string name="low_power_standby_tile_unavailable">Unavailable</string>
+
     <string name="device_settings_app_name">Xiaomi Parts</string>
 </resources>

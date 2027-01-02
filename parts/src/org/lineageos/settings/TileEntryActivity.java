@@ -27,11 +27,14 @@ import androidx.annotation.Nullable;
 
 import org.lineageos.settings.refreshrate.RefreshActivity;
 import org.lineageos.settings.dirac.MiSoundActivity;
+import org.lineageos.settings.standby.LowPowerStandbyActivity;
 
 public class TileEntryActivity extends Activity {
     private static final String TAG = "TileEntryActivity";
     private static final String REFRESH_TILE = "org.lineageos.settings.refreshrate.RefreshTileService";
     private static final String MISOUND_TILE = "org.lineageos.settings.dirac.DiracTileService";
+    private static final String LOW_POWER_STANDBY_TILE =
+            "org.lineageos.settings.standby.LowPowerStandbyTileService";
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -48,6 +51,9 @@ public class TileEntryActivity extends Activity {
                 break;    
             case MISOUND_TILE:
                 openActivitySafely(new Intent(this, MiSoundActivity.class));
+                break;
+            case LOW_POWER_STANDBY_TILE:
+                openActivitySafely(new Intent(this, LowPowerStandbyActivity.class));
                 break;
             default:
                 finish();

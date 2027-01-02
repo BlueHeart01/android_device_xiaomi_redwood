@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+
+     SPDX-License-Identifier: Apache-2.0
+-->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <androidx.preference.SwitchPreferenceCompat
+        android:key="low_power_standby_enabled"
+        android:title="@string/low_power_standby_enable_title"
+        android:summary="@string/low_power_standby_enable_summary"
+        android:defaultValue="false"
+        android:persistent="false" />
+
+    <androidx.preference.SwitchPreferenceCompat
+        android:key="low_power_standby_active_during_maintenance"
+        android:dependency="low_power_standby_enabled"
+        android:title="@string/low_power_standby_maintenance_title"
+        android:summary="@string/low_power_standby_maintenance_summary"
+        android:defaultValue="false"
+        android:persistent="false" />
+
+    <androidx.preference.Preference
+        android:key="low_power_standby_info"
+        android:selectable="false"
+        android:summary="@string/low_power_standby_info" />
+
+</PreferenceScreen>
