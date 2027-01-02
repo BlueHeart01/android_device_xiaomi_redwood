@@ -73,6 +73,10 @@ function configure_memory_parameters() {
 	# threads for up to 20 ms, a zram swap-in takes microseconds.
 	echo 160 > /proc/sys/vm/swappiness
 
+	# Keep the dentry and inode caches longer than the page cache, so file
+	# lookups and app starts don't go back to storage as often.
+	echo 60 > /proc/sys/vm/vfs_cache_pressure
+
 	# GKI has no extra_free_kbytes, so wsf is what wakes kswapd early.
 	# 1 left only an 8 MB gap and app launches fell into direct reclaim.
 	echo 200 > /proc/sys/vm/watermark_scale_factor
