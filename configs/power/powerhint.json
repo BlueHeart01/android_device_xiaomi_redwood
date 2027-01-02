@@ -69,10 +69,14 @@
       "Name": "UclampTAMin",
       "Path": "/dev/cpuctl/top-app/cpu.uclamp.min",
       "Values": [
-        "10",
+        "60",
+        "40",
+        "30",
+        "20",
+        "16",
         "0"
       ],
-      "DefaultIndex": 1,
+      "DefaultIndex": 5,
       "ResetOnInit": true
     },
     {
@@ -150,6 +154,36 @@
         ""
       ],
       "Type": "Property"
+    },
+    {
+      "Name": "SYSUI_ADPF_PROFILE",
+      "Path": "<AdpfConfig>:SYSUI",
+      "Values": [
+        "ADPF_SYSUI"
+      ],
+      "DefaultIndex": 0,
+      "ResetOnInit": true,
+      "Type": "Event"
+    },
+    {
+      "Name": "SF_ADPF_PROFILE",
+      "Path": "<AdpfConfig>:SURFACEFLINGER",
+      "Values": [
+        "ADPF_SYSUI"
+      ],
+      "DefaultIndex": 0,
+      "ResetOnInit": true,
+      "Type": "Event"
+    },
+    {
+      "Name": "GAME_ADPF_PROFILE",
+      "Path": "<AdpfConfig>:GAME",
+      "Values": [
+        "ADPF_GAME"
+      ],
+      "DefaultIndex": 0,
+      "ResetOnInit": true,
+      "Type": "Event"
     }
   ],
   "Actions": [
@@ -157,24 +191,102 @@
       "PowerHint": "INTERACTION",
       "Node": "UclampTAMin",
       "Duration": 58,
-      "Value": "10"
+      "Value": "16"
+    },
+    {
+      "PowerHint": "LAUNCH",
+      "Node": "CPUBigPlusClusterMinFreq",
+      "Duration": 1500,
+      "Value": "2400000"
+    },
+    {
+      "PowerHint": "LAUNCH",
+      "Node": "CPUBigClusterMinFreq",
+      "Duration": 1500,
+      "Value": "2400000"
+    },
+    {
+      "PowerHint": "LAUNCH",
+      "Node": "CPULittleClusterMinFreq",
+      "Duration": 1500,
+      "Value": "1804800"
+    },
+    {
+      "PowerHint": "LAUNCH",
+      "Node": "UclampTAMin",
+      "Duration": 1500,
+      "Value": "60"
+    },
+    {
+      "PowerHint": "LAUNCH",
+      "Node": "GPUMinFreq",
+      "Duration": 1500,
+      "Value": "1"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "CPUBWMinFreq",
-      "Duration": 1000,
+      "Duration": 1500,
       "Value": "806000"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "LLCCBWMinFreq",
-      "Duration": 1000,
+      "Duration": 1500,
       "Value": "1708000"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "GPUIdleTimer",
-      "Duration": 1000,
+      "Duration": 1500,
+      "Value": "10000"
+    },
+    {
+      "PowerHint": "GAME_LOADING",
+      "Node": "UclampTAMin",
+      "Duration": 0,
+      "Value": "40"
+    },
+    {
+      "PowerHint": "GAME_LOADING",
+      "Node": "CPUBWMinFreq",
+      "Duration": 0,
+      "Value": "806000"
+    },
+    {
+      "PowerHint": "GAME_LOADING",
+      "Node": "LLCCBWMinFreq",
+      "Duration": 0,
+      "Value": "1708000"
+    },
+    {
+      "PowerHint": "GAME_LOADING",
+      "Node": "GPUIdleTimer",
+      "Duration": 0,
+      "Value": "10000"
+    },
+    {
+      "PowerHint": "GAME",
+      "Node": "UclampTAMin",
+      "Duration": 0,
+      "Value": "20"
+    },
+    {
+      "PowerHint": "GAME",
+      "Node": "CPUBWMinFreq",
+      "Duration": 0,
+      "Value": "600000"
+    },
+    {
+      "PowerHint": "GAME",
+      "Node": "LLCCBWMinFreq",
+      "Duration": 0,
+      "Value": "1017000"
+    },
+    {
+      "PowerHint": "GAME",
+      "Node": "GPUIdleTimer",
+      "Duration": 0,
       "Value": "10000"
     },
     {
@@ -182,6 +294,12 @@
       "Node": "PowerHALRenderingState",
       "Duration": 0,
       "Value": "EXPENSIVE_RENDERING"
+    },
+    {
+      "PowerHint": "EXPENSIVE_RENDERING",
+      "Node": "GPUMinFreq",
+      "Duration": 0,
+      "Value": "1"
     },
     {
       "PowerHint": "SUSTAINED_PERFORMANCE",
@@ -229,16 +347,114 @@
       "UclampMin_On": true,
       "UclampMin_Init": 162,
       "UclampMin_High": 480,
-      "UclampMin_LoadUp": 162,
-      "UclampMin_LoadReset": 162,
-      "UclampMin_Low": 2,
+      "UclampMin_LoadUp": 384,
+      "UclampMin_LoadReset": 232,
+      "UclampMin_Low": 0,
       "SamplingWindow_P": 1,
       "SamplingWindow_I": 0,
       "SamplingWindow_D": 1,
-      "ReportingRateLimitNs": 166666660,
-      "TargetTimeFactor": 1.4,
+      "ReportingRateLimitNs": 8333333,
+      "TargetTimeFactor": 1.0,
       "StaleTimeFactor": 10.0,
-      "GpuBoost": false
+      "GpuBoost": false,
+      "HeuristicBoost_On": true,
+      "HBoostModerateJankThreshold": 2,
+      "HBoostOffMaxAvgDurRatio": 4.0,
+      "HBoostSevereJankPidPu": 0.5,
+      "HBoostSevereJankThreshold": 8,
+      "HBoostUclampMinCeilingRange": [
+        480,
+        650
+      ],
+      "HBoostUclampMinFloorRange": [
+        180,
+        360
+      ],
+      "JankCheckTimeFactor": 1.2,
+      "LowFrameRateThreshold": 25,
+      "MaxRecordsNum": 300
+    },
+    {
+      "Name": "ADPF_SYSUI",
+      "PID_On": true,
+      "PID_Po": 5.0,
+      "PID_Pu": 3.0,
+      "PID_I": 0.001,
+      "PID_I_Init": 200,
+      "PID_I_High": 512,
+      "PID_I_Low": -30,
+      "PID_Do": 300.0,
+      "PID_Du": 0.0,
+      "UclampMin_On": true,
+      "UclampMin_Init": 232,
+      "UclampMin_High": 520,
+      "UclampMin_LoadUp": 520,
+      "UclampMin_LoadReset": 384,
+      "UclampMin_Low": 0,
+      "SamplingWindow_P": 1,
+      "SamplingWindow_I": 0,
+      "SamplingWindow_D": 1,
+      "ReportingRateLimitNs": 8333333,
+      "TargetTimeFactor": 1.0,
+      "StaleTimeFactor": 10.0,
+      "GpuBoost": false,
+      "HeuristicBoost_On": true,
+      "HBoostModerateJankThreshold": 2,
+      "HBoostOffMaxAvgDurRatio": 4.0,
+      "HBoostSevereJankPidPu": 0.5,
+      "HBoostSevereJankThreshold": 8,
+      "HBoostUclampMinCeilingRange": [
+        520,
+        720
+      ],
+      "HBoostUclampMinFloorRange": [
+        230,
+        410
+      ],
+      "JankCheckTimeFactor": 1.2,
+      "LowFrameRateThreshold": 25,
+      "MaxRecordsNum": 300
+    },
+    {
+      "Name": "ADPF_GAME",
+      "PID_On": true,
+      "PID_Po": 5.0,
+      "PID_Pu": 2.0,
+      "PID_I": 0.001,
+      "PID_I_Init": 200,
+      "PID_I_High": 512,
+      "PID_I_Low": -30,
+      "PID_Do": 300.0,
+      "PID_Du": 0.0,
+      "UclampMin_On": true,
+      "UclampMin_Init": 232,
+      "UclampMin_High": 650,
+      "UclampMin_LoadUp": 480,
+      "UclampMin_LoadReset": 384,
+      "UclampMin_Low": 100,
+      "SamplingWindow_P": 1,
+      "SamplingWindow_I": 0,
+      "SamplingWindow_D": 1,
+      "ReportingRateLimitNs": 8333333,
+      "TargetTimeFactor": 1.0,
+      "StaleTimeFactor": 12.0,
+      "GpuBoost": false,
+      "HeuristicBoost_On": true,
+      "HBoostModerateJankThreshold": 2,
+      "HBoostOffMaxAvgDurRatio": 4.0,
+      "HBoostSevereJankPidPu": 0.5,
+      "HBoostSevereJankThreshold": 8,
+      "HBoostUclampMinCeilingRange": [
+        650,
+        800
+      ],
+      "HBoostUclampMinFloorRange": [
+        230,
+        450
+      ],
+      "JankCheckTimeFactor": 1.2,
+      "LowFrameRateThreshold": 25,
+      "MaxRecordsNum": 300
     }
   ]
 }
