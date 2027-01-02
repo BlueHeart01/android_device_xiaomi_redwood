@@ -170,6 +170,7 @@ debug.sf.defer_refresh_rate_when_off=1
 debug.sf.enable_egl_image_tracker=0
 debug.sf.enable_gl_backpressure=0
 debug.sf.treat_170m_as_sRGB=1
+debug.renderengine.kawase2_off_critical_path=true
 persist.sys.sf.color_mode=0
 persist.sys.sf.color_saturation=1.0
 persist.sys.sf.disable_blurs=0
@@ -180,13 +181,12 @@ ro.opengles.version=196610
 debug.renderengine.backend=skiaglthreaded
 ro.surface_flinger.enable_frame_rate_override=true
 ro.surface_flinger.force_hwc_copy_for_virtual_displays=true
-ro.surface_flinger.game_default_frame_rate_override=60
 ro.surface_flinger.has_HDR_display=true
 ro.surface_flinger.has_wide_color_display=true
 ro.surface_flinger.max_frame_buffer_acquired_buffers=3
 ro.surface_flinger.max_virtual_display_dimension=4096
 ro.surface_flinger.protected_contents=true
-ro.surface_flinger.set_touch_timer_ms=550
+ro.surface_flinger.set_touch_timer_ms=300
 ro.surface_flinger.set_idle_timer_ms=1100
 ro.surface_flinger.set_display_power_timer_ms=1000
 ro.surface_flinger.supports_background_blur=1
@@ -230,12 +230,12 @@ ro.vendor.extension_library=libqti-perfd-client.so
 ro.vendor.perf.scroll_opt=true
 ro.vendor.qspm.enable=false
 # There is no display idle_state node, so the power HAL held the touch boost
-# for a flat 1.4 s after every input event, a single tap included. Input
-# sends a new INTERACTION boost at most every 100 ms while a finger moves,
-# so 300 ms keeps a drag or scroll boosted the whole time and lets go 300 ms
-# after the finger stops; a tap gets 300 ms.
+# for a flat 1.4 s after every input event. Input sends a new INTERACTION boost
+# at most every 100 ms while a finger moves, and ADPF boosts UI/Render/SF
+# threads per-frame, so 100 ms avoids holding boost after taps while keeping
+# INTERACTION aligned with input cadence.
 vendor.powerhal.disp.idle_support=false
-vendor.powerhal.interaction.min=300
+vendor.powerhal.interaction.min=100
 vendor.powerhal.interaction.offset=0
 
 # Radio
